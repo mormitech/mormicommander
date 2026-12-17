@@ -6,6 +6,11 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.16.2 – 2026-12-17
+
+### Fixed
+- The bundle test of the update check failed on Windows (it compared paths with forward slashes).
+
 ## 0.16.1 – 2026-12-17
 
 ### Added

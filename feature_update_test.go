@@ -74,10 +74,11 @@ func TestUpdaterInstallPlan(t *testing.T) {
 }
 
 func TestBundleOf(t *testing.T) {
-	if got := bundleOf("/Applications/mormicommander.app/Contents/Resources/bin/mormicommander"); got != "/Applications/mormicommander.app" {
+	p := filepath.FromSlash
+	if got := bundleOf(p("/Applications/mormicommander.app/Contents/Resources/bin/mormicommander")); got != p("/Applications/mormicommander.app") {
 		t.Error(got)
 	}
-	if got := bundleOf("/usr/bin/mormicommander"); got != "" {
+	if got := bundleOf(p("/usr/bin/mormicommander")); got != "" {
 		t.Error(got)
 	}
 }
