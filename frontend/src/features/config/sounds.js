@@ -45,10 +45,10 @@ export function initSounds(app) {
     await app.setSetting('updateCheckAsked', Date.now());
     const b = await messageDialog({
       Title: 'Check for updates', Kind: 'check-updates',
-      Message: 'mormiCommander does not go online by itself. Open the releases page in your browser to see whether there is a newer version?',
-      Buttons: ['Open the releases page', 'Not now'],
+      Message: 'mormiCommander does not go online by itself. Ask GitHub now whether there is a newer version?',
+      Buttons: ['Check now', 'Not now'],
     });
-    if (b === 'Open the releases page') app.run('cm_CheckForUpdates');
+    if (b === 'Check now') app.run('cm_CheckForUpdates');
   });
   return go;
 }

@@ -125,10 +125,22 @@ function finish() {
   stopSpring();
 }
 
-const fileURL = (p) => {
+export const fileURL = (p) => {
   const s = p.replace(/\\/g, '/');
   return 'file://' + (s.startsWith('/') ? '' : '/') + encodeURI(s).replace(/#/g, '%23').replace(/\?/g, '%3F');
 };
+
+// htmlDragData is what an HTML drag of panel files carries (the native drag off, or not possible): our own data for
+// drops inside the window, and, when dragging to other programs is allowed, the files as file URLs (text/uri-list)
+// and as plain paths, one per line.
+export function htmlDragData(side, paths, outside) {
+  const d = { [MIME]: JSON.stringify({ side, paths }) };
+  if (outside) {
+    d['text/uri-list'] = paths.map(fileURL).join('\r\n');
+    d['text/plain'] = paths.join('\n');
+  }
+  return d;
+}
 
 // performDrop does what dropping paths on t does. fromPanel is the panel they came from (null: another app).
 export async function performDrop(app, paths, t, op, fromPanel = null) {
@@ -181,11 +193,7 @@ export function init(app) {
       drag = { from: p, paths };
       const dt = ev.dataTransfer;
       dt.effectAllowed = 'all';
-      dt.setData(MIME, JSON.stringify({ side: p.side, paths }));
-      if (outside) {
-        dt.setData('text/uri-list', paths.map(fileURL).join('\r\n'));
-        dt.setData('text/plain', paths.join('\n'));
-      }
+      for (const [type, data] of Object.entries(htmlDragData(p.side, paths, outside))) dt.setData(type, data);
       const img = document.createElement('div');
       img.className = 'mc-system-dragimg';
       img.textContent = list.length === 1 ? list[0].name : plural(list.length, 'file');

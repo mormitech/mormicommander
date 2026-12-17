@@ -1732,6 +1732,7 @@ Settings imported=Beállítások importálva
 Settings named "{name}" are saved already. Replace them?=„{name}” néven már vannak mentett beállítások. Lecseréli őket?
 SFTP=SFTP
 SFTP is not available.=Az SFTP nem érhető el.
+SHA256SUMS.txt lists no files=Az SHA256SUMS.txt nem sorol fel egy fájlt sem
 Share (smb://server/share, \\server\share, nfs://server/export, afp://server/share):=Megosztás (smb://server/share, \\server\share, nfs://server/export, afp://server/share):
 Shift+F6 selects the name without extension=A Shift+F6 a nevet kiterjesztés nélkül jelöli ki
 Shortcut file=Parancsikonfájl

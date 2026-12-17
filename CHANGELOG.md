@@ -6,6 +6,23 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.16.1 – 2026-12-17
+
+### Added
+- Help > Check for updates now asks GitHub for the latest release itself (only when you choose it) and says whether
+  there is a newer version. On "Install and restart" it downloads the package for this system, checks it against the
+  release's SHA256SUMS.txt, quits, puts the new version in place and starts it: macOS swaps the .app bundle (its
+  folder must be writable), Windows runs the release installer silently for an installed copy, Linux replaces the
+  program of a tar.gz copy. Otherwise (a zip or .deb copy, a read-only folder) it offers the releases page. The
+  weekly reminder (Options > Misc) now offers "Check now". The zero-network test allows this one client and follows
+  every call of it back to the command.
+
+### Tests
+- Real file drag-out (#108): a macOS test puts panel files on a pasteboard the way the native drag does and reads them
+  back as another program would: file URLs, and the old NSFilenamesPboardType list that some players (VLC's
+  playlist) read, for names with spaces, accents, "#" and brackets. The HTML drag's data (file URLs and paths, used
+  while "Drag files to other programs as real files" is off) has its own test.
+
 ## 0.16.0 – 2026-11-24
 
 Release of 0.15.1 and 0.15.2: folder sizes are the space the folder really takes on the disk (a sparse Docker.raw

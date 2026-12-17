@@ -75,3 +75,17 @@ test('nativeHoverEl lights only allowed targets of our own native drag', () => {
   expect(nativeHoverEl(d, null, () => true)).toBe(null);
   expect(nativeHoverEl(d, { kind: 'cmdline' }, () => true)).toBe(null);
 });
+
+// What other programs get from an HTML drag (the native drag off): file URLs and paths, with every awkward character
+// of a music file's name encoded so the URL still names that file.
+test('htmlDragData: own data always, file URLs and paths only when dragging out is allowed', async () => {
+  const { htmlDragData, fileURL } = await import('../src/features/system-dnd.js');
+  const paths = ['/Volumes/music/flac/BRAVO HITS/02 - E-Rotic - Sex On The Phone.flac', '/m/Ünnepi #3 [1995]?.mp3'];
+  const d = htmlDragData('left', paths, true);
+  expect(JSON.parse(d['application/x-mormicommander'])).toEqual({ side: 'left', paths });
+  expect(d['text/uri-list']).toBe('file:///Volumes/music/flac/BRAVO%20HITS/02%20-%20E-Rotic%20-%20Sex%20On%20The%20Phone.flac\r\nfile:///m/%C3%9Cnnepi%20%233%20%5B1995%5D%3F.mp3');
+  expect(d['text/plain']).toBe(paths.join('\n'));
+  expect(Object.keys(htmlDragData('right', paths, false))).toEqual(['application/x-mormicommander']);
+  for (const p of paths) expect(decodeURIComponent(new URL(fileURL(p)).pathname)).toBe(p);
+  expect(fileURL('C:\\Music\\a b.flac')).toBe('file:///C:/Music/a%20b.flac');
+});

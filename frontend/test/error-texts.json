@@ -204,6 +204,7 @@
   "Quick Look shows files on this computer only.",
   "Rename plans use a model on this computer only.",
   "SFTP is not available.",
+  "SHA256SUMS.txt lists no files",
   "SOCKS4 cannot reach IPv6 addresses",
   "SOCKS4 connect refused (code %d)",
   "SOCKS4 connect rejected (code %d)",

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The Help menu (issue #67, docs/FEATURES.md section 19): every entry names a registered command, Help shows its key
-// (F1), and Website, Report a problem and Check for updates only
-// open a page in the browser when run (F-454, F-455) — nothing goes online by itself. Go is a stand-in that records calls.
+// (F1), Website and Report a problem only open a page in the browser when run (F-455), and Check for updates only asks
+// Go for the latest release when run (F-454) — nothing goes online by itself. Go is a stand-in that records calls.
 import { beforeAll, expect, test, vi } from 'vitest';
 
 const calls = [];
@@ -39,12 +39,17 @@ test('nothing in the Help menu goes online until it is run (zero network)', () =
   expect(calls.filter(([m]) => m === 'App.OpenURL')).toEqual([]);
 });
 
-test('Website, Report a problem and Check for updates open their page in the browser (F-454, F-455)', async () => {
+test('Website and Report a problem open their page in the browser (F-455)', async () => {
   calls.length = 0;
-  for (const n of ['cm_VisitHomepage', 'cm_ReportProblem', 'cm_CheckForUpdates']) await reg.getCommand(n).run({});
+  for (const n of ['cm_VisitHomepage', 'cm_ReportProblem']) await reg.getCommand(n).run({});
   expect(calls.filter(([m]) => m === 'App.OpenURL').map((c) => c[1])).toEqual([
     'https://github.com/mormitech/mormicommander',
     'https://github.com/mormitech/mormicommander/issues',
-    'https://github.com/mormitech/mormicommander/releases/latest',
   ]);
+});
+
+test('Check for updates asks Go for the latest release and installs nothing by itself (F-454)', async () => {
+  calls.length = 0;
+  await reg.getCommand('cm_CheckForUpdates').run({ flash: () => {} });
+  expect(calls.map((c) => c[0])).toEqual(['Updater.Check']);
 });

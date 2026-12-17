@@ -13,10 +13,12 @@ package main
 int mcStartFileDrag(void *w, char **paths, int n);
 unsigned long mcModifierFlags(void);
 int mcLeftButtonDown(void);
+char *mcPasteboardTypes(char **paths, int n);
 */
 import "C"
 
 import (
+	"strings"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -55,4 +57,36 @@ func heldModifiers() DragModifiers { return modifiersFromMacFlags(uint64(C.mcMod
 func mcDragEnded(op C.int) {
 	// The page is told from another goroutine, so the main thread that ended the drag is not held up.
 	go dragEnded(int(op))
+}
+
+// dragPasteboard puts the files on a private pasteboard as a native drag does and reads back what another program
+// would see: the first item's types, the old NSFilenamesPboardType names and the file URLs' paths (tests only).
+func dragPasteboard(paths []string) (types, names, urls []string) {
+	cpaths := C.malloc(C.size_t(len(paths)+1) * C.size_t(unsafe.Sizeof(uintptr(0))))
+	defer C.free(cpaths)
+	arr := unsafe.Slice((**C.char)(cpaths), len(paths)+1)
+	for i, p := range paths {
+		arr[i] = C.CString(p)
+		defer C.free(unsafe.Pointer(arr[i]))
+	}
+	out := C.mcPasteboardTypes((**C.char)(cpaths), C.int(len(paths)))
+	if out == nil {
+		return nil, nil, nil
+	}
+	defer C.free(unsafe.Pointer(out))
+	for _, line := range strings.Split(C.GoString(out), "\n") {
+		k, v, ok := strings.Cut(line, "\t")
+		if !ok {
+			continue
+		}
+		switch k {
+		case "type":
+			types = append(types, v)
+		case "name":
+			names = append(names, v)
+		case "url":
+			urls = append(urls, v)
+		}
+	}
+	return types, names, urls
 }

@@ -12,6 +12,9 @@
 //     from the first AI run the user starts, for the Claude CLI that run starts) and the Lister's media player
 //     (feature_lister_stream.go, only from the first sound or film the user plays in F3, for the app's own web view).
 //     Their address must be 127.0.0.1, written in the source;
+//   - the update check (internal/update, the function get in fetch.go): GitHub's release list and release files of
+//     mormitech/mormicommander, fixed addresses, only when the user chooses Help > Check for updates and then, on a
+//     second choice, Install; TestZeroNetworkUpdater follows every call back to those two;
 //   - one outbound HTTPS client: the AI layer's chat completions client (the function send in internal/ai/chat_http.go,
 //     issue #146 step 2), which talks to the API address the user set in the AI settings (OpenRouter by default). It is
 //     allowed as that one function, not as the file or the package, and TestZeroNetworkAIClient checks the only ways
@@ -68,7 +71,8 @@ var loopbackFiles = map[string]bool{"control.go": true, "feature_config_start.go
 // outboundFuncs are the functions (by file) that may make a request to an address the user configured: the AI chat
 // completions client's send, and the SMB login that lists a server's shares when the user picks or types a server in
 // the network neighbourhood (#148).
-var outboundFuncs = map[string]map[string]bool{"internal/ai/chat_http.go": set("send"), "internal/netbrowse/shares.go": set("smbDial")}
+var outboundFuncs = map[string]map[string]bool{"internal/ai/chat_http.go": set("send"), "internal/netbrowse/shares.go": set("smbDial"),
+	"internal/update/fetch.go": set("get")}
 
 // sinkUse is one place a network name is used.
 type sinkUse struct {
@@ -496,5 +500,77 @@ func TestZeroNetworkRclone(t *testing.T) {
 	})
 	if len(opens) != 2 || !opens["netRclone.Connect"] || !opens["netRclone.List"] {
 		t.Errorf("an rclone remote may be opened by netRclone.Connect and netRclone.List only, got %v", opens)
+	}
+}
+
+// TestZeroNetworkUpdater follows the update check's one network function back to the user's choice: get is called by
+// Latest, Sums and Download only; Latest only by the Updater.Check the page calls for Help > Check for updates
+// (through the variable updateLatest), and Sums and Download only by Updater.Install, which the page calls only after
+// the user chose to install a newer version that Check found.
+func TestZeroNetworkUpdater(t *testing.T) {
+	check := func(dir, name string, allowed ...string) {
+		t.Helper()
+		ok := set(allowed...)
+		n := 0
+		for file, fns := range callSites(t, dir, name) {
+			for _, fn := range fns {
+				n++
+				if !ok[file+":"+fn] {
+					t.Errorf("%s: %s calls %s; only %v may", file, fn, name, allowed)
+				}
+			}
+		}
+		if n == 0 {
+			t.Errorf("no call of %s found in %s; the check is not looking", name, dir)
+		}
+	}
+	check("internal/update", "get", "internal/update/update.go:Latest", "internal/update/update.go:Sums", "internal/update/update.go:Download")
+	check(".", "updateLatest", "feature_update.go:Updater.Check")
+	// Every use of the package's network-reaching functions outside it, by file and function: Latest only as
+	// updateLatest's value, Sums and Download only in Updater.Install.
+	want := map[string]bool{"feature_update.go::Latest": true, "feature_update.go:Updater.Install:Sums": true,
+		"feature_update.go:Updater.Install:Download": true}
+	seen := map[string]bool{}
+	fset := token.NewFileSet()
+	for _, file := range goSources(t) {
+		if strings.HasPrefix(file, "internal/update/") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := ""
+		for _, im := range f.Imports {
+			if ip, _ := strconv.Unquote(im.Path.Value); ip == "mormicommander/internal/update" {
+				name = "update"
+				if im.Name != nil {
+					name = im.Name.Name
+				}
+			}
+		}
+		if name == "" {
+			continue
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			s, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			if id, ok := s.X.(*ast.Ident); ok && id.Name == name {
+				switch s.Sel.Name {
+				case "Latest", "Sums", "Download":
+					k := file + ":" + enclosingFunc(f, s.Pos()) + ":" + s.Sel.Name
+					seen[k] = true
+					if !want[k] {
+						t.Errorf("%s uses update.%s; see TestZeroNetworkUpdater", file, s.Sel.Name)
+					}
+				}
+			}
+			return true
+		})
+	}
+	if len(seen) != len(want) {
+		t.Errorf("found %v, want %v; the check is not looking", seen, want)
 	}
 }

@@ -169,8 +169,9 @@ are not used.
 ## Privacy: no telemetry, and a test to prove it
 
 mormiCommander makes no network connections of its own: no telemetry, no crash reports, no usage statistics, no update
-checks in the background, no account. "Check for updates" in the Help menu opens the release page in your browser, and
-only when you choose it. The app goes on the network only when you ask it to: when you connect to an FTP, SFTP or
+checks in the background, no account. "Check for updates" in the Help menu asks GitHub for the latest release only
+when you choose it, and downloads and installs a newer version only when you then choose "Install and restart" (the
+download is checked against the release's SHA256SUMS.txt). The app goes on the network only when you ask it to: when you connect to an FTP, SFTP or
 WebDAV server, or open a network folder. AI search (Find files > AI) runs only when you start it, with the provider you
 chose in Configuration > AI settings: the AI program you installed yourself (the Claude Code command), or OpenRouter
 (or another OpenAI-compatible API at the address you set), which the app then calls itself over HTTPS. Either way

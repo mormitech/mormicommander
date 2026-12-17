@@ -44,6 +44,45 @@ static NSEvent *mcMouseEvent(NSEventType type, NSWindow *win, NSPoint p, float p
 				  pressure:pressure];
 }
 
+// mcFileWriter is what a dragged file puts on the drag pasteboard: its file URL, as Finder does. AppKit adds the older
+// NSFilenamesPboardType list for programs that only read that (VLC's playlist, for one); mcPasteboardTypes checks it.
+static id<NSPasteboardWriting> mcFileWriter(NSString *path) {
+	return [NSURL fileURLWithPath:path];
+}
+
+// mcPasteboardTypes writes the files to a private pasteboard the way a drag does and reads them back as another
+// program would (for the tests, feature_system_dragout_darwin_test.go): the types of the first item, the file names of
+// the old NSFilenamesPboardType list and the file URLs, each line "type\t…", "name\t…" or "url\t…". The answer is
+// malloc'ed (the caller frees it); NULL when nothing could be written.
+char *mcPasteboardTypes(char **paths, int n) {
+	@autoreleasepool {
+		NSPasteboard *pb = [NSPasteboard pasteboardWithUniqueName];
+		NSMutableArray *ws = [NSMutableArray array];
+		for (int i = 0; i < n; i++) {
+			if (paths[i]) [ws addObject:mcFileWriter([NSString stringWithUTF8String:paths[i]])];
+		}
+		[pb clearContents];
+		if (![pb writeObjects:ws]) {
+			[pb releaseGlobally];
+			return NULL;
+		}
+		NSMutableString *out = [NSMutableString string];
+		NSPasteboardItem *first = [[pb pasteboardItems] firstObject];
+		for (NSString *t in [first types]) [out appendFormat:@"type\t%@\n", t];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+		id names = [pb propertyListForType:NSFilenamesPboardType];
+#pragma clang diagnostic pop
+		if ([names isKindOfClass:[NSArray class]]) {
+			for (id f in names) [out appendFormat:@"name\t%@\n", f];
+		}
+		NSArray *urls = [pb readObjectsForClasses:@[[NSURL class]] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+		for (NSURL *u in urls) [out appendFormat:@"url\t%@\n", [u path]];
+		[pb releaseGlobally];
+		return strdup([out UTF8String]);
+	}
+}
+
 @implementation MCFileDragSource
 
 - (NSDragOperation)draggingSession:(NSDraggingSession *)session
@@ -89,8 +128,7 @@ int mcStartFileDrag(void *w, char **paths, int n) {
 		for (int i = 0; i < n; i++) {
 			NSString *s = paths[i] ? [NSString stringWithUTF8String:paths[i]] : nil;
 			if (!s) continue;
-			NSURL *u = [NSURL fileURLWithPath:s];
-			NSDraggingItem *it = [[[NSDraggingItem alloc] initWithPasteboardWriter:u] autorelease];
+			NSDraggingItem *it = [[[NSDraggingItem alloc] initWithPasteboardWriter:mcFileWriter(s)] autorelease];
 			NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:s];
 			[icon setSize:NSMakeSize(32, 32)];
 			CGFloat off = (CGFloat)(i < 4 ? i : 4) * 4;
