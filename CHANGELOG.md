@@ -6,6 +6,12 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.17.0 – 2026-12-17
+
+Release of 0.16.1 and 0.16.2: Help > Check for updates asks GitHub for the latest release when you choose it and can
+download, check and install a newer version, then restart (macOS, Windows installer copies, Linux tar.gz copies).
+Dragging panel files to other programs as real files (Options > Drag & drop, macOS) now works with VLC's playlist.
+
 ## 0.16.2 – 2026-12-17
 
 ### Fixed
