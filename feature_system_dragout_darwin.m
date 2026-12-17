@@ -2,7 +2,8 @@
 // dragging session of file URLs from the main window's web view, the way a Finder window drags files, so Finder and
 // other apps receive real files. The page has cancelled its own HTML drag before asking, while the mouse button is
 // still down; the session is started with a made-up "mouse dragged" event at the pointer, as AppKit wants an event.
-// Other programs are only offered a copy, so a drop on Finder never moves a file out of its panel; inside this app
+// Other programs are offered a copy (and "generic", which some players need), never a move, so a drop on Finder never
+// moves a file out of its panel; inside this app
 // every operation is offered and the page picks one from the modifier keys. When the session ends the web view is
 // given the mouse-up it never saw (the session took the mouse), and Go is told what the drop did (mcDragEnded).
 //
@@ -90,7 +91,9 @@ char *mcPasteboardTypes(char **paths, int n) {
 	if (context == NSDraggingContextWithinApplication) {
 		return NSDragOperationCopy | NSDragOperationLink | NSDragOperationMove | NSDragOperationGeneric;
 	}
-	return NSDragOperationCopy;
+	// Copy, and Generic ("as the target likes"): some programs take a file drop only when the source allows Generic, as
+	// a Finder drag does (VLC's playlist); a Finder drop still copies, as there is no Move in the mask.
+	return NSDragOperationCopy | NSDragOperationGeneric;
 }
 
 - (void)draggingSession:(NSDraggingSession *)session

@@ -17,6 +17,11 @@ version is changed only when a round of features is merged.
   weekly reminder (Options > Misc) now offers "Check now". The zero-network test allows this one client and follows
   every call of it back to the command.
 
+### Fixed
+- Dragging files from a panel to VLC's playlist (with "Drag files to other programs as real files" on, macOS) did
+  nothing: the drag offered other programs only "copy", and VLC takes a file drop only when the source also allows
+  "generic", as Finder's drags do. It now offers both; still never "move", so a drop on Finder copies.
+
 ### Tests
 - Real file drag-out (#108): a macOS test puts panel files on a pasteboard the way the native drag does and reads them
   back as another program would: file URLs, and the old NSFilenamesPboardType list that some players (VLC's
