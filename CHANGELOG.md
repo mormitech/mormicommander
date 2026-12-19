@@ -6,6 +6,13 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.18.2 – 2026-12-19
+
+### Changed
+- Native drag-out on macOS writes what the drag carries (each item's pasteboard types and values) to
+  mormicommander-dragdump.txt in the temp folder, and again when the drag ends, with the operation the target chose,
+  to find why a drop in Finder got the wrong item.
+
 ## 0.18.0 – 2026-12-19
 
 Release of 0.17.1: the privacy statement (docs/privacy.md) now describes what Help > Check for updates sends to GitHub

@@ -13,6 +13,8 @@
 
 extern void mcDragEnded(int op);
 
+static void mcDumpPasteboard(NSPasteboard *pb, NSString *label);
+
 @interface MCFileDragSource : NSObject <NSDraggingSource>
 @property (assign) NSView *view;
 @end
@@ -101,6 +103,7 @@ char *mcPasteboardTypes(char **paths, int n) {
 	      operation:(NSDragOperation)operation {
 	NSView *v = self.view;
 	NSWindow *win = [v window];
+	mcDumpPasteboard([session draggingPasteboard], [NSString stringWithFormat:@"end operation=%lu at %.0f,%.0f", (unsigned long)operation, screenPoint.x, screenPoint.y]);
 	if (v && win) {
 		NSPoint p = [win convertPointFromScreen:screenPoint];
 		[v mouseUp:mcMouseEvent(NSEventTypeLeftMouseUp, win, p, 0)];
@@ -113,6 +116,28 @@ char *mcPasteboardTypes(char **paths, int n) {
 }
 
 @end
+
+// mcDumpPasteboard appends what a drag pasteboard holds (each item's types and the value of each type) under a label to
+// mormicommander-dragdump.txt in the temp folder, so a drop that gets the wrong thing can be looked at.
+static void mcDumpPasteboard(NSPasteboard *pb, NSString *label) {
+	NSMutableString *out = [NSMutableString stringWithFormat:@"%@ %@ pasteboard %@\n", [NSDate date], label, [pb name]];
+	for (NSPasteboardItem *it in [pb pasteboardItems]) {
+		[out appendString:@"item\n"];
+		for (NSString *t in [it types]) {
+			NSString *v = [it stringForType:t];
+			[out appendFormat:@"  %@ = %@\n", t, v ? v : @"(data)"];
+		}
+	}
+	NSString *f = [NSTemporaryDirectory() stringByAppendingPathComponent:@"mormicommander-dragdump.txt"];
+	NSFileHandle *h = [NSFileHandle fileHandleForWritingAtPath:f];
+	if (!h) {
+		[out writeToFile:f atomically:YES encoding:NSUTF8StringEncoding error:nil];
+		return;
+	}
+	[h seekToEndOfFile];
+	[h writeData:[out dataUsingEncoding:NSUTF8StringEncoding]];
+	[h closeFile];
+}
 
 // mcStartFileDrag begins a drag of n files from the window w (an NSWindow). It answers 1 when the drag started, 0 when
 // it could not (no window, no files, a drag already under way, or the mouse button no longer down).
@@ -150,6 +175,8 @@ int mcStartFileDrag(void *w, char **paths, int n) {
 			mcSource = nil;
 			return 0;
 		}
+		[[NSFileManager defaultManager] removeItemAtPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"mormicommander-dragdump.txt"] error:nil];
+		mcDumpPasteboard([session draggingPasteboard], @"start");
 		session.animatesToStartingPositionsOnCancelOrFail = YES;
 		session.draggingFormation = NSDraggingFormationPile;
 		return 1;
