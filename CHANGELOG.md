@@ -6,6 +6,12 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.17.1 – 2026-12-19
+
+### Fixed
+- docs/privacy.md still said Help > Check for updates only opens the release page; it now describes what the check
+  sends to GitHub and what "Install and restart" downloads and checks.
+
 ## 0.17.0 – 2026-12-17
 
 Release of 0.16.1 and 0.16.2: Help > Check for updates asks GitHub for the latest release when you choose it and can

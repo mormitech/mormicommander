@@ -11,8 +11,7 @@ mormiCommander is a file manager, and a file manager sees everything on your dis
 makes no network connections of its own.**
 
 - No telemetry, no usage statistics, no crash reports.
-- No update checks in the background. **Help > Check for updates** opens the release page in your web browser, and
-  only when you choose it; the app itself downloads nothing.
+- No update checks in the background. **Help > Check for updates** asks GitHub only when you choose it (see below).
 - No account, no sign-in, no licence server, no ads.
 - No web fonts, scripts or styles from other sites: everything the window draws ships inside the app.
 
@@ -57,6 +56,12 @@ Only when you ask it to, and only to the place you name:
   service "mormiCommander", never in a settings file. The settings dialog can save, replace or remove it, but never
   shows it again. Where there is no secret store (Linux without `secret-tool`), the key can't be saved, and the
   dialog says why.
+- **Check for updates, when you choose it** (Help menu). The app asks GitHub's API
+  (`api.github.com/repos/mormitech/mormicommander/releases/latest`) which release is the latest; the request carries
+  no data about you, only the app's name as its User-Agent. If there is a newer version and you choose **Install and
+  restart**, it downloads that release's `SHA256SUMS.txt` and the package for your system from GitHub's release
+  downloads, checks the package against the checksum, and installs it. Nothing else is fetched, and only GitHub
+  addresses are allowed. The weekly reminder (Options > Misc) only asks whether to check; it sends nothing by itself.
 - **Links you click.** A web address in the About window, the Help menu or a viewed document opens in your web
   browser on a click. The app does not fetch it.
 
