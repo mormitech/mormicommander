@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.19.0 – 2026-12-19
+
+Release of 0.18.2: native drag-out on macOS logs what the drag carries (see below).
+
 ## 0.18.2 – 2026-12-19
 
 ### Changed
