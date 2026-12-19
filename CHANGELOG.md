@@ -6,6 +6,11 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.18.0 – 2026-12-19
+
+Release of 0.17.1: the privacy statement (docs/privacy.md) now describes what Help > Check for updates sends to GitHub
+and what "Install and restart" downloads and checks.
+
 ## 0.17.1 – 2026-12-19
 
 ### Fixed
