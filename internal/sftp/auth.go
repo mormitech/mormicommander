@@ -30,7 +30,10 @@ func (c *Config) authMethods() ([]ssh.AuthMethod, func(), error) {
 	var methods []ssh.AuthMethod
 	cleanup := func() {}
 
-	// 1. SSH agent.
+	// 1. SSH agent. Its keys and the key files below go into ONE publickey method: x/crypto marks a method name as
+	// tried after its first failure, so an agent that holds no keys would otherwise stop the key files from ever
+	// being offered (the server then only saw "none publickey" and a password was asked for).
+	var agentSigners func() ([]ssh.Signer, error)
 	if c.Agent != nil || c.UseAgent {
 		ag := c.Agent
 		if ag == nil {
@@ -42,7 +45,7 @@ func (c *Config) authMethods() ([]ssh.AuthMethod, func(), error) {
 			// An unreachable agent is not fatal: other methods may work.
 		}
 		if ag != nil {
-			methods = append(methods, ssh.PublicKeysCallback(ag.Signers))
+			agentSigners = ag.Signers
 		}
 	}
 
@@ -83,8 +86,17 @@ func (c *Config) authMethods() ([]ssh.AuthMethod, func(), error) {
 		}
 		signers = append(signers, s)
 	}
-	if len(signers) > 0 {
-		methods = append(methods, ssh.PublicKeys(signers...))
+	if agentSigners != nil || len(signers) > 0 {
+		fileSigners := signers
+		methods = append(methods, ssh.PublicKeysCallback(func() ([]ssh.Signer, error) {
+			var all []ssh.Signer
+			if agentSigners != nil {
+				if a, err := agentSigners(); err == nil {
+					all = append(all, a...)
+				}
+			}
+			return append(all, fileSigners...), nil
+		}))
 	}
 
 	// 3. Password, then 4. keyboard-interactive.

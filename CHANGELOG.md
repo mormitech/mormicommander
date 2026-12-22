@@ -6,6 +6,14 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.19.1 – 2026-12-22
+
+### Fixed
+
+- SFTP: with the SSH agent on and no key in it (the usual case), the key files were never offered to the server, so a
+  key-only server got "none publickey" and the app asked for a password. The agent's keys and the key files are now
+  offered as one publickey method.
+
 ## 0.19.0 – 2026-12-19
 
 Release of 0.18.2: native drag-out on macOS logs what the drag carries (see below).

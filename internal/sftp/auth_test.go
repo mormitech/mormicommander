@@ -295,6 +295,22 @@ func TestAgentAuth(t *testing.T) {
 		c.Close()
 	})
 
+	t.Run("empty agent does not hide the key files", func(t *testing.T) {
+		kf := filepath.Join(t.TempDir(), "id_test")
+		if err := os.WriteFile(kf, key, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg := s.baseConfig(t)
+		cfg.Password = ""
+		cfg.Agent = agent.NewKeyring() // reachable, holds no keys
+		cfg.KeyFiles = []string{kf}
+		c, err := Dial(t.Context(), cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Close()
+	})
+
 	t.Run("unreachable agent is not fatal", func(t *testing.T) {
 		t.Setenv("SSH_AUTH_SOCK", "")
 		cfg := s.baseConfig(t)
