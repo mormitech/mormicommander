@@ -30,7 +30,7 @@ import { createCutState } from './system-cut.js';
 import { Panel } from '../core/panel.js';
 import { addKeyHandler } from '../core/keyboard.js';
 import { cmdline } from '../core/cmdline.js';
-import { tm } from '../core/i18n.js';
+import { tm, Msg } from '../core/i18n.js';
 
 const REVEAL = { darwin: 'Show in Finder', windows: 'Show in Explorer', linux: 'Open in the file manager' };
 export const revealLabel = (app) => REVEAL[app.platform] || REVEAL.linux;
@@ -107,6 +107,7 @@ export async function openWith(app, args = {}) {
   app.flash(tm('Opened {what} with {prog}.', { what, prog: r.item.value.Name }));
   return true;
 }
+const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1); // (kind is a Msg from tm(), not a string)
 // assignTo ("Assign to…"): changes which app the system opens this kind of file with (Enter, a double click, Open).
 // macOS and Linux set the system's default for the file's type after asking; Windows can only store it through its own
 // "Open with" dialog, so that is shown (tick "Always use this app"). The system's settings are always on the list.
@@ -142,7 +143,7 @@ export async function assignTo(app, args = {}) {
     });
     if (b !== 'Assign') return false;
     if (await go.SystemLaunch.AssignDefault(path, chosen)) {
-      app.flash(tm('{kind} now open with {prog}.', { kind: kind[0].toUpperCase() + kind.slice(1), prog: chosen.Name }));
+      app.flash(tm('{kind} now open with {prog}.', { kind: new Msg(cap(kind.en), cap(kind.text)), prog: chosen.Name }));
     } else {
       await go.SystemLaunch.AssignSettings(path);
     }

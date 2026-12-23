@@ -6,6 +6,13 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.24.1 – 2026-12-23
+
+### Fixed
+- "Assign to…": after the system's own "Use … / Keep …" prompt appeared, the status bar showed `Undefined is not an object
+  (evaluating 'a[0].toUpperCase')` instead of the "… files now open with …" message (the file type's name was treated as
+  plain text but is a translated message). The change itself was made; only the confirmation message failed.
+
 ## 0.24.0 – 2026-12-23
 
 Release of 0.23.1: the Windows update helper no longer hangs on a `find` window (see below).
