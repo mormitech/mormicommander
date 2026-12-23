@@ -6,6 +6,12 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.20.1 – 2026-12-23
+
+### Changed
+
+- New app icon: a floppy disk with the marmot in the bottom-right corner (macOS and Windows icons).
+
 ## 0.20.0 – 2026-12-22
 
 Release of 0.19.1: SFTP offers the key files even when the SSH agent holds no keys (see below).
