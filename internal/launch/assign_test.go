@@ -9,7 +9,10 @@ import (
 
 func TestSetDefaultAppMac(t *testing.T) {
 	var got Command
-	l := &Launcher{OS: "darwin", Output: func(_ context.Context, c Command) ([]byte, error) { got = c; return []byte("OK public.flac org.videolan.vlc\n"), nil }}
+	l := &Launcher{OS: "darwin", Output: func(_ context.Context, c Command) ([]byte, error) {
+		got = c
+		return []byte("OK public.flac org.videolan.vlc\n"), nil
+	}}
 	if err := l.SetDefaultApp("/m/a.flac", App{Path: "/Applications/VLC.app"}); err != nil {
 		t.Fatal(err)
 	}

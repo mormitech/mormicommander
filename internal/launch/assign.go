@@ -5,6 +5,7 @@
 //   - Linux and the BSDs: `xdg-mime default <app>.desktop <mime type>`, which writes ~/.config/mimeapps.list.
 //   - Windows: the default can only be stored by the system's own dialog (the registry's UserChoice is protected by a
 //     hash), so there is no direct way; SettingsCommand shows that dialog, with its "Always use this app" box.
+//
 // SettingsCommand is also the way to the system's own place for this on every system, for when SetDefaultApp can't.
 package launch
 
