@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.23.0 – 2026-12-23
+
+Release of 0.22.1: "Assign to…" in the file context menu (see below).
+
 ## 0.22.1 – 2026-12-23
 
 ### Added
