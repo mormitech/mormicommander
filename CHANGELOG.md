@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.22.0 – 2026-12-23
+
+Release of 0.21.1: dragging out of a panel always hands over real files on macOS (see below).
+
 ## 0.21.1 – 2026-12-23
 
 ### Changed
