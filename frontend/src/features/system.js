@@ -16,7 +16,7 @@ import './system.css';
 import { command, getCommand } from '../core/registry.js';
 import { go, on, errText } from '../core/go.js';
 import { showList } from '../core/popup.js';
-import { inputDialog, modal, esc } from '../core/dialogs.js';
+import { inputDialog, messageDialog, modal, esc } from '../core/dialogs.js';
 import { addCmdlineHandler } from '../core/cmdline.js';
 import { showOutputWindow } from './cmdline-output.js';
 import { outputWanted } from './cmdline-output-lib.js';
@@ -107,6 +107,52 @@ export async function openWith(app, args = {}) {
   app.flash(tm('Opened {what} with {prog}.', { what, prog: r.item.value.Name }));
   return true;
 }
+// assignTo ("Assign to…"): changes which app the system opens this kind of file with (Enter, a double click, Open).
+// macOS and Linux set the system's default for the file's type after asking; Windows can only store it through its own
+// "Open with" dialog, so that is shown (tick "Always use this app"). The system's settings are always on the list.
+export async function assignTo(app, args = {}) {
+  const p = app.cur;
+  const e = p.targets().find((x) => !x.dir || /\.app$/i.test(x.name));
+  if (!e) { app.flash('Choose a file to assign an app to.'); return false; }
+  const path = p.fullPath(e.name);
+  if (!isLocal(path)) { app.flash('Only files on this computer can be assigned an app.', 'err'); return false; }
+  const ext = /\.[^./\\]+$/.exec(e.name)?.[0] || '';
+  const kind = ext ? tm('{ext} files', { ext }) : tm('files like {name}', { name: e.name });
+  try {
+    if (app.platform === 'windows') {
+      await go.SystemLaunch.AssignSettings(path);
+      app.flash(tm('Choose an app and tick “Always use this app” to open {kind} with it.', { kind }));
+      return true;
+    }
+    const apps = await go.SystemLaunch.AppsFor(path).catch(() => []);
+    const items = (apps || []).map((a) => ({ label: a.Name, detail: a.Default ? 'default' : '', value: a }));
+    if (items.length) items.push({ sep: true });
+    items.push({ label: app.platform === 'darwin' ? 'Open Finder’s Get Info…' : 'Open the system’s default apps…', value: 'settings' });
+    const r = await showList({ title: tm('Open {kind} with', { kind }), items, anchor: anchorFor(p, args), kind: 'assign-to' });
+    if (!r) return false;
+    if (r.item.value === 'settings') { await go.SystemLaunch.AssignSettings(path); return true; }
+    const chosen = r.item.value;
+    if (chosen.Default) { app.flash(tm('{prog} is already the default for {kind}.', { prog: chosen.Name, kind })); return true; }
+    const was = (apps || []).find((a) => a.Default)?.Name;
+    const b = await messageDialog({
+      Title: 'Assign to…',
+      Message: tm('All {kind} will open with {prog} from now on (Enter, double click, Open), in every program, not only here.', { kind, prog: chosen.Name })
+        + (was ? '\n\n' + tm('Now: {was}', { was }) : ''),
+      Buttons: ['Assign', 'Cancel'], DefaultButton: 'Cancel', CancelButton: 'Cancel', Kind: 'assign-to-confirm',
+    });
+    if (b !== 'Assign') return false;
+    if (await go.SystemLaunch.AssignDefault(path, chosen)) {
+      app.flash(tm('{kind} now open with {prog}.', { kind: kind[0].toUpperCase() + kind.slice(1), prog: chosen.Name }));
+    } else {
+      await go.SystemLaunch.AssignSettings(path);
+    }
+    return true;
+  } catch (err) {
+    app.flash(errText(err), 'err');
+    return false;
+  }
+}
+command({ name: 'cm_AssignTo', label: 'Assign to…', menu: 'Files', menuAfter: 'cm_OpenWith', run: (app, args) => assignTo(app, args) });
 command({ name: 'cm_OpenWith', label: 'Open with…', menu: 'Files', menuAfter: 'cm_InternalAssociate', run: (app, args) => openWith(app, args) });
 
 // ---- terminal, Finder / Explorer, desktop ----

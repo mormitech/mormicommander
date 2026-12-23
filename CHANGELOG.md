@@ -6,6 +6,15 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.22.1 – 2026-12-23
+
+### Added
+- "Assign to…" in the file context menu (and Files menu): changes which app the system opens this kind of file with
+  (Enter, double click, Open). macOS and Linux set the system's default for the file's type after a confirmation that
+  names the type and the app; Windows shows its own "Open with" dialog, the only place that can store it (tick "Always
+  use this app"). The list also opens the system's own place for it: Finder's Get Info, or the desktop's default-apps
+  settings.
+
 ## 0.22.0 – 2026-12-23
 
 Release of 0.21.1: dragging out of a panel always hands over real files on macOS (see below).

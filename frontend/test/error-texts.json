@@ -421,6 +421,7 @@
   "This system has no extended attributes.",
   "This system has no file tags.",
   "This system has no quarantine flag to remove.",
+  "This system has no settings window mormiCommander can open for this. Change the default app in your desktop's settings.",
   "This system's clipboard can't hold files.",
   "This tool works on files on this computer only, not in archives or on servers.",
   "This transfer is over.",

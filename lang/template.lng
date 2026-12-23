@@ -5,6 +5,21 @@
 -S\=L on the command line opens only the Lister window=
 , {sel} of {folders}=
 .. in a drive's root opens the drive list as a folder=
+All {kind} will open with {prog} from now on (Enter, double click, Open), in every program, not only here.=
+Assign=
+Assign to…=
+Choose a file to assign an app to.=
+Choose an app and tick “Always use this app” to open {kind} with it.=
+files like {name}=
+Now: {was}=
+Only files on this computer can be assigned an app.=
+Open Finder’s Get Info…=
+Open the system’s default apps…=
+Open {kind} with=
+This system has no settings window mormiCommander can open for this. Change the default app in your desktop's settings.=
+{ext} files=
+{kind} now open with {prog}.=
+{prog} is already the default for {kind}.=
 …and {n} more errors that were not listed.=
 …and {n} more.=
 ‹ Copy to left=

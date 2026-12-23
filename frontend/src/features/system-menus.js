@@ -19,7 +19,7 @@ import { size, bytes, plural } from '../core/format.js';
 import { addControlCommand } from '../core/control.js';
 import { app as theApp } from '../core/app.js';
 import { isLocal, baseName } from './system-lib.js';
-import { anchorFor, revealLabel, openWith } from './system.js';
+import { anchorFor, revealLabel, openWith, assignTo } from './system.js';
 import { mapFolder, unmapFolder, moveMap, isMapped, mapIndex, mapCount } from './drivemaps.js';
 import { tm } from '../core/i18n.js';
 
@@ -69,6 +69,7 @@ function fileMenu(app, p, args) {
     one?.dir ? item(app, 'Open in a new tab', 'cm_OpenDirInNewTab') : null,
     one?.dir && !one.up ? fn(isMapped(app, p.fullPath(one.name)) ? 'Rename on the drive bar…' : 'Map to the drive bar…', () => mapFolder(app, p.fullPath(one.name))) : null,
     fn('Open with…', () => openWith(app, args), !local || list.every((e) => e.dir && !/\.app$/i.test(e.name))),
+    fn('Assign to…', () => assignTo(app, args), !local || !one || (one.dir && !/\.app$/i.test(one.name))),
     item(app, 'View', 'cm_List'),
     item(app, 'Edit', 'cm_Edit'),
     SEP,

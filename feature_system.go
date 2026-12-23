@@ -468,6 +468,37 @@ func (s *SystemLaunch) OpenWithProgram(paths []string, program string) error {
 	return nil
 }
 
+// AssignDefault makes the app the system's default for the type of the file ("Assign to…"): what Enter, a double click
+// and Open then open all files of that type with. It answers false (no error) where only the system's own dialog can
+// do it (Windows); the page then opens that dialog (AssignSettings).
+func (s *SystemLaunch) AssignDefault(path string, app launch.App) (bool, error) {
+	if s.app.mock != nil {
+		return false, systemDemoErr
+	}
+	if err := s.launcher().SetDefaultApp(path, app); err != nil {
+		if errors.Is(err, launch.ErrUnsupported) {
+			return false, nil
+		}
+		return false, systemErr("assign "+app.Name+" to", path, err)
+	}
+	return true, nil
+}
+
+// AssignSettings opens the system's own place where the default app of a file's type is chosen: the "Open with" dialog
+// on Windows, Finder's Get Info on macOS, the desktop's default-apps settings on Linux.
+func (s *SystemLaunch) AssignSettings(path string) error {
+	if s.app.mock != nil {
+		return systemDemoErr
+	}
+	if err := s.launcher().OpenSettings(path); err != nil {
+		if errors.Is(err, launch.ErrUnsupported) {
+			return errors.New("This system has no settings window mormiCommander can open for this. Change the default app in your desktop's settings.")
+		}
+		return systemErr("open the default-app settings for", path, err)
+	}
+	return nil
+}
+
 // HasChooser says whether the system has an "Open with" dialog of its own (Windows only).
 func (s *SystemLaunch) HasChooser() bool { return runtime.GOOS == "windows" }
 
