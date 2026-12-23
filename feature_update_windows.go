@@ -1,6 +1,8 @@
 // Installing an update on Windows (feature_update.go): a hidden batch helper waits for the app to quit, runs the
 // release installer with /SILENT (a progress window, no questions; it installs over the per-user copy) and starts the
-// installed program again.
+// installed program again. The helper runs with CREATE_NO_WINDOW (a hidden console its children share): with
+// DETACHED_PROCESS every tasklist/find/timeout it started got a console window of its own (a stuck `find "<pid>"`
+// window) and timeout failed at once, so the wait loop ran out in a blink and the installer started with the app still open.
 
 package main
 
@@ -14,8 +16,8 @@ import (
 )
 
 const (
-	winDetachedProcess = 0x00000008
 	winNewProcessGroup = 0x00000200
+	winCreateNoWindow  = 0x08000000
 )
 
 // installStaged writes the helper next to the downloaded installer and starts it.
@@ -32,7 +34,7 @@ func installStaged(t installTarget, file, tmp string) error {
 		"tasklist /FI \"PID eq %d\" 2>nul | find \"%d\" >nul || goto run\r\n"+
 		"set /a n+=1\r\n"+
 		"if %%n%% gtr 120 goto run\r\n"+
-		"timeout /t 1 /nobreak >nul\r\n"+
+		"ping -n 2 127.0.0.1 >nul\r\n"+
 		"goto wait\r\n"+
 		":run\r\n"+
 		"\"%s\" /SILENT /SUPPRESSMSGBOXES /NORESTART\r\n"+
@@ -43,7 +45,7 @@ func installStaged(t installTarget, file, tmp string) error {
 		return err
 	}
 	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "cmd.exe"), "/c", bat)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: winDetachedProcess | winNewProcessGroup}
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: winCreateNoWindow | winNewProcessGroup}
 	if err := cmd.Start(); err != nil {
 		return err
 	}

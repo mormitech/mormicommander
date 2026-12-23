@@ -6,6 +6,13 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.23.1 – 2026-12-23
+
+### Fixed
+- Windows: installing an update could hang on a console window saying `find "<pid>"`. The hidden helper that waits for the app
+  to quit now runs with a hidden console of its own instead of none, so its tasklist/find steps don't open windows and
+  its one-second wait works.
+
 ## 0.23.0 – 2026-12-23
 
 Release of 0.22.1: "Assign to…" in the file context menu (see below).
