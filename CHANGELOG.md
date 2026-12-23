@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.24.0 – 2026-12-23
+
+Release of 0.23.1: the Windows update helper no longer hangs on a `find` window (see below).
+
 ## 0.23.1 – 2026-12-23
 
 ### Fixed
