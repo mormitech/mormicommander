@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.25.0 – 2026-12-23
+
+Release of 0.24.1: "Assign to…" shows its confirmation message again (see below).
+
 ## 0.24.1 – 2026-12-23
 
 ### Fixed
