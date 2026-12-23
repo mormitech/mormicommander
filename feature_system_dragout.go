@@ -1,8 +1,9 @@
 package main
 
 // Real file drag-out (board issue #108). A drag that starts in a panel is an ordinary HTML drag, which carries the
-// files to other programs only as file URLs and paths in text. With the option "Drag files out as real files"
-// (settings key "nativeDragOut", Options > Drag & drop, off by default) the page hands the drag to the system instead:
+// files to other programs only as file URLs and paths in text. Where the system can (macOS; Windows once it has been
+// hand tested) the page hands the drag to the system instead (there is no option for it; "Allow dragging to other
+// programs" still turns all drags out of the window off):
 // SystemDrag.Start begins a native drag of the files from the main window, so Finder and other apps get real files.
 // Finder and Explorer copy them (the drag never offers a move to other programs, so no file leaves its panel by
 // surprise); inside the window the drop comes back as a file drop with the paths, and the page does with it what an

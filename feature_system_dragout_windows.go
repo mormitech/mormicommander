@@ -25,7 +25,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-const nativeDragSupported = true
+// nativeDragSupported is false until the Windows drag has been hand tested on a real Windows machine: the page keeps the
+// HTML drag there. macOS drags natively always (there is no option for it).
+const nativeDragSupported = false
 
 var (
 	ddShell32              = syscall.NewLazyDLL("shell32.dll")

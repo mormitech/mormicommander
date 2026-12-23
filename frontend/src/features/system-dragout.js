@@ -1,6 +1,5 @@
 // The page's half of real file drag-out (board issue #108), kept free of the DOM and of Go so the tests can run it.
-// With the setting "nativeDragOut" (Options > Drag & drop, off by default) a drag that starts in a local panel is
-// handed to the system (Go's SystemDrag, feature_system_dragout.go) instead of being an HTML drag, so Finder and
+// Where the system can (macOS), a drag that starts in a local panel is handed to the system (Go's SystemDrag, feature_system_dragout.go) instead of being an HTML drag, so Finder and
 // Explorer get real files. A drop of those files back inside the window then comes in as a file drop from the system, with the paths;
 // ownNativeDrop tells such a drop apart from files dragged in from another app, so system-dnd.js can treat it like
 // one of its own HTML drops (target checks, copy / move / link from the modifier keys) and not as a Finder drop.
@@ -8,9 +7,9 @@
 // How long after a native drag ended its drop may still come in (the drop event and the end event travel apart).
 export const NATIVE_DROP_WINDOW_MS = 3000;
 
-// useNativeDrag says whether a drag starting now goes to the system: the setting is on and the system can do it.
-export function useNativeDrag(setting, supported) {
-  return !!setting && supported === true;
+// useNativeDrag says whether a drag starting now goes to the system: the system can do it.
+export function useNativeDrag(supported) {
+  return supported === true;
 }
 
 // norm drops a trailing slash (the system may give a folder's path with one), but not the root's.
@@ -45,11 +44,11 @@ const VFS_KINDS = new Set(['archive', 'ftp', 'sftp', 'other']);
 //   'native'  the files are local: the system drags them (SystemDrag.Start);
 //   'copy'    inside an archive or on a server: copied out first, then the system drags the copies (StartFrom);
 //   'big'     inside an archive or on a server, but the files the panel knows the size of are over the limit: the drag
-//             goes on as without the option (the page says why);
-//   'html'    no native drag (the option off, or the system can't): the HTML drag as always.
+//             goes on as an HTML drag (the page says why);
+//   'html'    no native drag (the system can't): the HTML drag.
 // kind is the panel's place kind ('local' when unknown), entries the dragged panel entries ({size, dir}).
-export function dragPlan({ setting, supported, kind, entries, limit = VFS_DRAG_LIMIT }) {
-  if (!useNativeDrag(setting, supported)) return 'html';
+export function dragPlan({ supported, kind, entries, limit = VFS_DRAG_LIMIT }) {
+  if (!useNativeDrag(supported)) return 'html';
   if (!kind || kind === 'local') return 'native';
   if (!VFS_KINDS.has(kind)) return 'html';
   const known = (entries || []).reduce((n, e) => n + (Number(e?.size) > 0 ? Number(e.size) : 0), 0);

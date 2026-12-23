@@ -1,7 +1,7 @@
 package main
 
 // Real file drag-out of archives and servers (board issue #108, feature_system_dragout.go). Files inside an archive or
-// on a server have no path Finder or Explorer could copy, so with the option "nativeDragOut" on, SystemDrag.StartFrom
+// on a server have no path Finder or Explorer could copy, so SystemDrag.StartFrom
 // first unpacks or downloads the dragged files to a folder of their own (one per drag) below the temporary folder
 // "mormicommander-dragout", and only then starts the native drag of those copies. The user keeps the mouse button down
 // meanwhile ("Preparing…" on the page, with progress through "native-drag-prep" events): when the button is let go

@@ -1,26 +1,17 @@
-// Real file drag-out (board issue #108): when a drag goes to the system (the setting on and the system able), and how
+// Real file drag-out (board issue #108): when a drag goes to the system (the system able), and how
 // the drop of our own native drag back into the window is told apart from files dragged in from another app.
 import { expect, test } from 'vitest';
 import { dragPlan, NATIVE_DROP_WINDOW_MS, nativeHoverEl, ownNativeDrop, prepText, sameFiles, useNativeDrag, VFS_DRAG_LIMIT } from '../src/features/system-dragout.js';
-import { boolKey, MORE_BRIDGE } from '../src/features/config/optbridge.js';
+import { MORE_BRIDGE } from '../src/features/config/optbridge.js';
 
-test('native drags only with the setting on and a system that can', () => {
-  expect(useNativeDrag(true, true)).toBe(true);
-  expect(useNativeDrag(false, true)).toBe(false);
-  expect(useNativeDrag(undefined, true)).toBe(false);
-  expect(useNativeDrag(true, false)).toBe(false);
-  expect(useNativeDrag(true, undefined)).toBe(false);
+test('native drags only where the system can', () => {
+  expect(useNativeDrag(true)).toBe(true);
+  expect(useNativeDrag(false)).toBe(false);
+  expect(useNativeDrag(undefined)).toBe(false);
 });
 
-test('the option is off unless set, and stored under nativeDragOut', () => {
-  const store = {};
-  const app = { setting: (k, d) => (k in store ? store[k] : d), setSetting: (k, v) => { store[k] = v; } };
-  const opt = MORE_BRIDGE['DragDrop.NativeDragOut'];
-  expect(opt.get(app)).toBe('0');
-  opt.set(app, '1');
-  expect(store.nativeDragOut).toBe(true);
-  expect(opt.get(app)).toBe('1');
-  expect(typeof boolKey).toBe('function');
+test('there is no option for native drag-out any more', () => {
+  expect(MORE_BRIDGE['DragDrop.NativeDragOut']).toBeUndefined();
 });
 
 test('sameFiles ignores order and a folder\'s trailing slash', () => {
@@ -47,7 +38,7 @@ test('ownNativeDrop: our files, while the drag runs or just after it', () => {
 });
 
 test('dragPlan: local panels drag natively, archives and servers copy out first, big ones stay HTML', () => {
-  const on = { setting: true, supported: true };
+  const on = { supported: true };
   expect(dragPlan({ ...on, kind: 'local', entries: [{ size: 1 }] })).toBe('native');
   expect(dragPlan({ ...on, kind: undefined, entries: [] })).toBe('native');
   expect(dragPlan({ ...on, kind: 'archive', entries: [{ size: 10 }, { dir: true, size: -1 }] })).toBe('copy');
@@ -56,8 +47,7 @@ test('dragPlan: local panels drag natively, archives and servers copy out first,
   expect(dragPlan({ ...on, kind: 'archive', entries: [{ size: 600 }], limit: 500 })).toBe('big');
   expect(dragPlan({ ...on, kind: 'results', entries: [] })).toBe('html');
   expect(dragPlan({ ...on, kind: 'network', entries: [] })).toBe('html');
-  expect(dragPlan({ setting: false, supported: true, kind: 'archive', entries: [] })).toBe('html');
-  expect(dragPlan({ setting: true, supported: false, kind: 'local', entries: [] })).toBe('html');
+  expect(dragPlan({ supported: false, kind: 'local', entries: [] })).toBe('html');
 });
 
 test('prepText shows the progress of copying out', () => {

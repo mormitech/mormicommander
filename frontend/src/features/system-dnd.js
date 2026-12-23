@@ -12,7 +12,7 @@
 // While dragging, the list scrolls near its top and bottom edge (F-701) and, with the setting "springLoaded", a folder
 // opens after hovering over it ("springDelay" ms, default 1000; F-702).
 //
-// With the setting "nativeDragOut" (off by default, macOS and Windows; board issue #108) a drag from a local panel is
+// On macOS (board issue #108) a drag from a local panel is
 // handed to the system instead, so Finder, Explorer and other apps get real files (system-dragout.js, SystemDrag in Go); its drop
 // back inside the window arrives as a file drop and is treated like an HTML drop of our own. A drag inside an archive or
 // on a server first copies its files to a temporary folder while the mouse button stays down ("Preparing…"), then the
@@ -185,7 +185,7 @@ export function init(app) {
       // "dragToOtherApp" (Options > Drag & drop > Allow dragging to other programs, on by default) off: the drag
       // carries only our own data, so it can be dropped inside the window but other programs get nothing from it
       const outside = app.setting('dragToOtherApp', true) !== false;
-      const plan = outside ? dragPlan({ setting: app.setting('nativeDragOut', false), supported: nativeOK, kind: p.vfs?.kind, entries: list }) : 'html';
+      const plan = outside ? dragPlan({ supported: nativeOK, kind: p.vfs?.kind, entries: list }) : 'html';
       if (plan === 'copy') { ev.preventDefault(); startNativeCopy(app, p, paths); return; }
       if (plan === 'big') app.flash(tm('Too big to drag to other programs as real files (over {n} MB). Copy with F5 instead.', { n: VFS_DRAG_LIMIT >> 20 }));
       if (!isLocal(p.path)) { ev.preventDefault(); return; }

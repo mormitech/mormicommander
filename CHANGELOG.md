@@ -6,6 +6,15 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.21.1 – 2026-12-23
+
+### Changed
+- Dragging files out of a panel to other programs now always hands them over as real files on macOS (Finder, mormiAmp's
+  playlist, VLC…): before, with the option off, they got only the path as text (a .textClipping on the desktop).
+  The option "Drag files to other programs as real files" is gone; "Allow dragging to other programs" still turns
+  drags out of the window off. On Windows the drag stays an HTML drag until it has been hand tested there (the
+  native Windows drag is no longer reachable, as it was only behind the removed option).
+
 ## 0.21.0 – 2026-12-23
 
 Release of 0.20.1: new app icon (see below).
