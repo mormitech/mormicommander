@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.21.0 – 2026-12-23
+
+Release of 0.20.1: new app icon (see below).
+
 ## 0.20.1 – 2026-12-23
 
 ### Changed
