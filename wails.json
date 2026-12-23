@@ -1,0 +1,16 @@
+{
+  "name": "mormicommander",
+  "outputfilename": "mormicommander",
+  "author": {
+    "name": "Peter Jenei",
+    "email": "peter.jenei@mormitech.com"
+  },
+  "info": {
+    "companyName": "Mormitech",
+    "productName": "mormiCommander",
+    "bundleIdentifier": "com.mormitech.mormicommander",
+    "productVersion": "0.21.0",
+    "copyright": "Copyright (c) 2026 mormiCommander contributors",
+    "comments": "Two-panel file manager."
+  }
+}
