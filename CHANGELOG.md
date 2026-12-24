@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.27.0 – 2026-12-24
+
+Release of 0.26.1: "Assign to…" on Windows can keep the chosen app ("Always"; see below).
+
 ## 0.26.1 – 2026-12-24
 
 ### Fixed
