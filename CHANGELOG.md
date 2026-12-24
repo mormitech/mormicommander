@@ -6,6 +6,11 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.27.1 – 2026-12-24
+
+### Added
+- The app icon's drawing is in the repository (build/appicon.svg). The icon and the app are unchanged.
+
 ## 0.27.0 – 2026-12-24
 
 Release of 0.26.1: "Assign to…" on Windows can keep the chosen app ("Always"; see below).
