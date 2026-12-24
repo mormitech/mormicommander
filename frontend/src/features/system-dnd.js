@@ -12,13 +12,13 @@
 // While dragging, the list scrolls near its top and bottom edge (F-701) and, with the setting "springLoaded", a folder
 // opens after hovering over it ("springDelay" ms, default 1000; F-702).
 //
-// On macOS (board issue #108) a drag from a local panel is
+// On macOS, Windows and Linux (board issue #108) a drag from a local panel is
 // handed to the system instead, so Finder, Explorer and other apps get real files (system-dragout.js, SystemDrag in Go); its drop
 // back inside the window arrives as a file drop and is treated like an HTML drop of our own. A drag inside an archive or
 // on a server first copies its files to a temporary folder while the mouse button stays down ("Preparing…"), then the
 // copies are dragged (SystemDrag.StartFrom; up to 200 MB, larger drags stay HTML drags). While a native drag of ours is
 // over the window, panels, folders and tabs light up as for an HTML drag: from the page's dragover events on Windows,
-// from Wails' drag-over calls on macOS (whose window takes native drags before the page sees them).
+// from Wails' drag-over calls on macOS and Linux (whose window takes native drags before the page sees them).
 //
 // HTML drag events can't be made by control mode, so it has "drop" and "filedrop" commands that do what a drop does.
 
@@ -355,7 +355,7 @@ function startNativeCopy(app, p, src) {
 // realDrag is a native drag with its real files (the archive or server paths of a drag of copies).
 const realDrag = (d) => (d?.src ? { ...d, paths: d.src } : d);
 
-// hookWailsDrag: on macOS Wails' window takes native file drags before the page sees them and only tells its runtime
+// hookWailsDrag: on macOS and Linux Wails' window takes native file drags before the page sees them and only tells its runtime
 // where the pointer is (window._wails.handleDragOver / handleDragLeave). Those calls are passed on as they were and
 // also light up the target under the pointer while a native drag of ours is under way.
 let wailsHooked = false;

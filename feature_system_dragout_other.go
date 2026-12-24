@@ -1,7 +1,7 @@
-//go:build !darwin && !windows
+//go:build !darwin && !windows && !(linux && cgo && !android && !server && !purego)
 
-// Native file drags are made on macOS and Windows (feature_system_dragout_darwin.go, _windows.go). On Linux the page
-// keeps its HTML drag, which carries file URLs (text/uri-list) and paths as text.
+// Native file drags are made on macOS, Windows and Linux (feature_system_dragout_darwin.go, _windows.go, _linux.go).
+// A build without GTK through cgo keeps the page's HTML drag, which carries file URLs (text/uri-list) and paths as text.
 package main
 
 import "github.com/wailsapp/wails/v3/pkg/application"

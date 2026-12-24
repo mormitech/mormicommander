@@ -15,19 +15,21 @@
 // a WM_LBUTTONUP at the pointer once the drag ends, so it does not go on selecting or dragging as if the button were
 // held. The button is checked again on the UI thread right before the drag: when it was let go meanwhile, no drag
 // runs (SHDoDragDrop would otherwise drop at once wherever the pointer is).
+//
+// The keyboard focus stays with WebView2's window, which belongs to another process, so the drag loop never sees Esc.
+// watchEscape looks for the key while the drag runs and passes it on to the loop, which then cancels the drag.
 package main
 
 import (
 	"sync"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// nativeDragSupported is false until the Windows drag has been hand tested on a real Windows machine: the page keeps the
-// HTML drag there. macOS drags natively always (there is no option for it).
-const nativeDragSupported = false
+const nativeDragSupported = true
 
 var (
 	ddShell32              = syscall.NewLazyDLL("shell32.dll")
@@ -47,6 +49,8 @@ var (
 	procScreenToClient     = ddUser32.NewProc("ScreenToClient")
 	procPostMessageW       = ddUser32.NewProc("PostMessageW")
 	procReleaseCapture     = ddUser32.NewProc("ReleaseCapture")
+	procGetGUIThreadInfo   = ddUser32.NewProc("GetGUIThreadInfo")
+	procGetWindowThreadPID = ddUser32.NewProc("GetWindowThreadProcessId")
 )
 
 // IID_IDataObject {0000010E-0000-0000-C000-000000000046}
@@ -58,10 +62,12 @@ const (
 	vkShift      = 0x10
 	vkControl    = 0x11
 	vkMenu       = 0x12
+	vkEscape     = 0x1B
 	vkLWin       = 0x5B
 	vkRWin       = 0x5C
 	smSwapButton = 23
 	wmLButtonUp  = 0x0202
+	wmKeyDown    = 0x0100
 )
 
 func keyDown(vk uintptr) bool {
@@ -94,11 +100,47 @@ func nativeFileDrag(w *application.WebviewWindow, paths []string) bool {
 			return
 		}
 		procReleaseCapture.Call() // (a capture this thread still holds from the press would keep the drag loop's mouse)
+		done := make(chan struct{})
+		go watchEscape(hwnd, done)
 		op := shellDrag(hwnd, paths)
+		close(done)
 		releaseWebViewButton(hwnd)
 		dragEnded(op)
 	})
 	return true
+}
+
+// guiThreadInfo is GUITHREADINFO.
+type guiThreadInfo struct {
+	size, flags                                            uint32
+	active, focus, capture, menuOwner, moveSize, caretHwnd uintptr
+	caret                                                  [4]int32
+}
+
+// watchEscape passes a press of Esc on to the drag loop of hwnd's thread, as a key message to the window that has the
+// mouse there (the loop's own), until done is closed.
+func watchEscape(hwnd uintptr, done <-chan struct{}) {
+	thread, _, _ := procGetWindowThreadPID.Call(hwnd, 0)
+	procGetAsyncKeyState.Call(vkEscape) // (forgets a press from before the drag)
+	t := time.NewTicker(20 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+		}
+		if r, _, _ := procGetAsyncKeyState.Call(vkEscape); r&0x8001 == 0 { // (held now, or pressed since the last look)
+			continue
+		}
+		info := guiThreadInfo{}
+		info.size = uint32(unsafe.Sizeof(info))
+		if r, _, _ := procGetGUIThreadInfo.Call(thread, uintptr(unsafe.Pointer(&info))); r == 0 || info.capture == 0 {
+			continue
+		}
+		procPostMessageW.Call(info.capture, wmKeyDown, vkEscape, 1)
+		return
+	}
 }
 
 // mouseButtonDown: the left mouse button is held now.

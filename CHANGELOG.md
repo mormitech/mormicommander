@@ -6,6 +6,17 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.25.1 – 2026-12-24
+
+### Fixed
+- Windows: dragging files out of a panel (to the desktop, Explorer or another program) now hands over the files
+  themselves; since 0.21.1 it left a link to them instead.
+
+### Changed
+- Linux: dragging files out of a panel is now a drag of real files made by the system, as on macOS and Windows, so file
+  managers and other programs get all the dragged files. Files inside archives and on servers can be dragged out too
+  (up to 200 MB). As on the other systems, other programs are only offered a copy.
+
 ## 0.25.0 – 2026-12-23
 
 Release of 0.24.1: "Assign to…" shows its confirmation message again (see below).

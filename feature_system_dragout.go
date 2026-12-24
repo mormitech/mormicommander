@@ -1,17 +1,16 @@
 package main
 
 // Real file drag-out (board issue #108). A drag that starts in a panel is an ordinary HTML drag, which carries the
-// files to other programs only as file URLs and paths in text. Where the system can (macOS; Windows once it has been
-// hand tested) the page hands the drag to the system instead (there is no option for it; "Allow dragging to other
-// programs" still turns all drags out of the window off):
+// files to other programs only as file URLs and paths in text. So the page hands the drag to the system instead (on
+// macOS, Windows and Linux; there is no option for it; "Allow dragging to other programs" still turns all drags out of
+// the window off):
 // SystemDrag.Start begins a native drag of the files from the main window, so Finder and other apps get real files.
 // Finder and Explorer copy them (the drag never offers a move to other programs, so no file leaves its panel by
 // surprise); inside the window the drop comes back as a file drop with the paths, and the page does with it what an
 // HTML drop would (frontend/src/features/system-dnd.js), with the modifier keys read from SystemDrag.Modifiers.
 //
-// macOS (feature_system_dragout_darwin.go) and Windows (feature_system_dragout_windows.go) have the native drag; on
-// Linux Supported answers false and the page keeps the HTML drag (file URLs as text/uri-list, which file managers
-// there take as files). Files inside archives and on servers are copied to a temporary folder first and the copies are
+// Each system has its own native drag (feature_system_dragout_darwin.go, _windows.go, _linux.go). Where there is none
+// (a build without GTK through cgo) Supported answers false and the page keeps the HTML drag. Files inside archives and on servers are copied to a temporary folder first and the copies are
 // dragged (StartFrom, feature_system_dragout_vfs.go).
 
 import (
