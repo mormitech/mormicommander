@@ -9,7 +9,9 @@ package launch
 
 import (
 	"os/exec"
+	"runtime"
 	"syscall"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -51,6 +53,9 @@ func applyPlatform(cmd *exec.Cmd, c Command, detached bool) {
 // shellExecute handles the starts plain CreateProcess cannot do: a window state other than normal or hidden, and a
 // verb such as "runas".
 func shellExecute(c Command) (bool, error) {
+	if c.Verb == menuVerbOpenAs {
+		return true, invokeMenuVerb(c.Path, c.Verb)
+	}
 	if c.Verb == "" && c.Show != ShowMinimized && c.Show != ShowMaximized {
 		return false, nil
 	}
@@ -75,6 +80,55 @@ func shellExecute(c Command) (bool, error) {
 		return p
 	}
 	return true, windows.ShellExecute(0, ptr(verb), ptr(c.Path), ptr(c.Params), ptr(c.Dir), show)
+}
+
+// shellExecuteInfo is SHELLEXECUTEINFOW.
+type shellExecuteInfo struct {
+	size, mask                    uint32
+	hwnd                          uintptr
+	verb, file, params, directory *uint16
+	show                          int32
+	instApp, idList               uintptr
+	class                         *uint16
+	keyClass                      uintptr
+	hotKey                        uint32
+	icon, process                 uintptr
+}
+
+var procShellExecuteExW = windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteExW")
+
+// invokeMenuVerb runs a verb of the file's right-click menu, as choosing it in Explorer does. The menu's handlers are
+// COM objects that want a single-threaded apartment, so it is done on a thread of its own.
+func invokeMenuVerb(path, verb string) error {
+	const (
+		seeMaskInvokeIDList = 0x0000000C
+		seeMaskNoAsync      = 0x00000100
+		seeMaskFlagNoUI     = 0x00000400
+	)
+	file, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	v, err := windows.UTF16PtrFromString(verb)
+	if err != nil {
+		return err
+	}
+	done := make(chan error, 1)
+	go func() {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		if windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED|windows.COINIT_DISABLE_OLE1DDE) == nil {
+			defer windows.CoUninitialize()
+		}
+		info := shellExecuteInfo{mask: seeMaskInvokeIDList | seeMaskNoAsync | seeMaskFlagNoUI, verb: v, file: file, show: windows.SW_SHOWNORMAL}
+		info.size = uint32(unsafe.Sizeof(info))
+		if r, _, e := procShellExecuteExW.Call(uintptr(unsafe.Pointer(&info))); r == 0 {
+			done <- e
+			return
+		}
+		done <- nil
+	}()
+	return <-done
 }
 
 // shortName returns the old 8.3 form of a path (Total Commander's lowercase placeholders such as %n), or the path

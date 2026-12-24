@@ -54,8 +54,21 @@ func TestSetDefaultAppWindowsIsTheDialog(t *testing.T) {
 		t.Errorf("Windows has no direct way: %v", err)
 	}
 	cs := l.SettingsCommands(`C:\a.txt`)
-	if len(cs) != 1 || cs[0].Path != "rundll32.exe" || !strings.Contains(cs[0].Params, "OpenAs_RunDLL C:\\a.txt") {
+	// first the verb of the file's right-click menu (the only way that offers "Always"), then the plain dialog
+	if len(cs) != 2 || cs[0].Path != `C:\a.txt` || cs[0].Verb != "openas" ||
+		cs[1].Path != "rundll32.exe" || !strings.Contains(cs[1].Params, `OpenAs_RunDLL C:\a.txt`) {
 		t.Errorf("settings %#v", cs)
+	}
+	var started []Command
+	l.Start = func(c Command) error {
+		started = append(started, c)
+		if c.Verb != "" {
+			return errors.New("no menu")
+		}
+		return nil
+	}
+	if err := l.OpenSettings(`C:\a.txt`); err != nil || len(started) != 2 {
+		t.Errorf("without the menu verb: started %#v, err %v", started, err)
 	}
 }
 

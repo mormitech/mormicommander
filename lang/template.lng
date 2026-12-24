@@ -9,7 +9,7 @@ All {kind} will open with {prog} from now on (Enter, double click, Open), in eve
 Assign=
 Assign to…=
 Choose a file to assign an app to.=
-Choose an app and tick “Always use this app” to open {kind} with it.=
+Choose an app, then “Always”, to open {kind} with it from now on.=
 files like {name}=
 Now: {was}=
 Only files on this computer can be assigned an app.=

@@ -4,7 +4,8 @@
 //   - macOS: LaunchServices' default handler of the file's type (LSSetDefaultRoleHandlerForContentType, through osascript).
 //   - Linux and the BSDs: `xdg-mime default <app>.desktop <mime type>`, which writes ~/.config/mimeapps.list.
 //   - Windows: the default can only be stored by the system's own dialog (the registry's UserChoice is protected by a
-//     hash), so there is no direct way; SettingsCommand shows that dialog, with its "Always use this app" box.
+//     hash), so there is no direct way; SettingsCommands shows that dialog, with its "Always" button (Windows 10: the box
+//     "Always use this app").
 //
 // SettingsCommand is also the way to the system's own place for this on every system, for when SetDefaultApp can't.
 package launch
@@ -17,6 +18,10 @@ import (
 	"strings"
 	"time"
 )
+
+// menuVerbOpenAs is the verb of "Choose another app" in the right-click menu of a file in Explorer. It belongs to the
+// menu, not to the file's type, so it is run through the menu (shellExecute in proc_windows.go).
+const menuVerbOpenAs = "openas"
 
 // macSetDefaultScript sets the default handler of the file's type (argv[0]) to the app bundle in argv[1] and prints
 // "OK <type> <bundle id>", or "ERR <why>".
@@ -101,11 +106,16 @@ func (l *Launcher) xdgSetDefault(path string, app App) error {
 
 // SettingsCommands returns the commands that open the system's own place for choosing the default app of the file at
 // path, the one to try first first (Linux: the desktop's own settings, whichever is installed). Windows: the system's
-// "Open with" dialog, which has "Always use this app".
+// "Open with" dialog. It only offers "Always" when it is opened as Explorer opens it, by the verb "openas" of the file's
+// right-click menu; from OpenAs_RunDLL, OpenWith.exe or SHOpenWithDialog it has "Just once" alone (Windows ignores their
+// registration flags since Windows 10), so that is only the fallback.
 func (l *Launcher) SettingsCommands(path string) []Command {
 	switch {
 	case l.windows():
-		return []Command{{Path: "rundll32.exe", Params: "shell32.dll,OpenAs_RunDLL " + path}}
+		return []Command{
+			{Path: path, Verb: menuVerbOpenAs},
+			{Path: "rundll32.exe", Params: "shell32.dll,OpenAs_RunDLL " + path},
+		}
 	case l.darwin():
 		// Finder's Get Info window: its "Open with" has "Change All…" for the type.
 		const script = `on run argv

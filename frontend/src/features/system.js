@@ -110,7 +110,7 @@ export async function openWith(app, args = {}) {
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1); // (kind is a Msg from tm(), not a string)
 // assignTo ("Assign to…"): changes which app the system opens this kind of file with (Enter, a double click, Open).
 // macOS and Linux set the system's default for the file's type after asking; Windows can only store it through its own
-// "Open with" dialog, so that is shown (tick "Always use this app"). The system's settings are always on the list.
+// "Open with" dialog, so that is shown ("Always" there keeps the choice). The system's settings are always on the list.
 export async function assignTo(app, args = {}) {
   const p = app.cur;
   const e = p.targets().find((x) => !x.dir || /\.app$/i.test(x.name));
@@ -122,7 +122,7 @@ export async function assignTo(app, args = {}) {
   try {
     if (app.platform === 'windows') {
       await go.SystemLaunch.AssignSettings(path);
-      app.flash(tm('Choose an app and tick “Always use this app” to open {kind} with it.', { kind }));
+      app.flash(tm('Choose an app, then “Always”, to open {kind} with it from now on.', { kind }));
       return true;
     }
     const apps = await go.SystemLaunch.AppsFor(path).catch(() => []);
