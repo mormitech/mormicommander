@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.26.0 – 2026-12-24
+
+Release of 0.25.1: files dragged out of a panel are real files on Windows and Linux too (see below).
+
 ## 0.25.1 – 2026-12-24
 
 ### Fixed
