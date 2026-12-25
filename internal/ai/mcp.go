@@ -33,8 +33,14 @@ type Server struct {
 	// Name and Version are what initialize reports as serverInfo.
 	Name    string
 	Version string
+	// Instructions is a short text for the model about the server as a whole ("" = none).
+	Instructions string
+	// ListChanged says that the server tells the client when the tool list changes (ServeStdio does; HTTP cannot here).
+	ListChanged bool
 	// Token is the bearer token every request must carry.
 	Token string
+	// LAN lets computers of the local network in too (with the token), not only this one.
+	LAN bool
 	// Tools returns the page's current tool list.
 	Tools func() []Tool
 	// HasRun says whether a run with this id is going on; requests for any other run are refused, so a CLI left over
@@ -45,10 +51,15 @@ type Server struct {
 	Call func(ctx context.Context, run int, name string, args map[string]any) (text string, isError bool)
 }
 
-// Handler is the HTTP side of the endpoint: POST /mcp/<run>, behind the same guard as the control mode.
+// Handler is the HTTP side of the endpoint: POST /mcp/<run>, or POST /mcp for calls that belong to no run (the MCP
+// server for other programs), behind the same guard as the control mode.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("/mcp", s.handleMCP)
 	mux.HandleFunc("/mcp/", s.handleMCP)
+	if s.LAN {
+		return guardLAN(s.Token, mux)
+	}
 	return Guard(s.Token, mux)
 }
 
@@ -66,12 +77,43 @@ func Guard(token string, next http.Handler) http.Handler {
 			http.Error(w, "refused", http.StatusForbidden)
 			return
 		}
-		if token == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
+		if !hasToken(r, token) {
 			http.Error(w, "token missing or wrong", http.StatusUnauthorized)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func hasToken(r *http.Request, token string) bool {
+	return token != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) == 1
+}
+
+// guardLAN is Guard for the MCP server other computers may use: the caller must be on this computer or have a private
+// (local network) address, so a computer with a public address does not offer its tools to the internet; no web page;
+// and the token always. The Host is not looked at, since the computer has many names on a network.
+func guardLAN(token string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != "" || !localCaller(r.RemoteAddr) {
+			http.Error(w, "refused", http.StatusForbidden)
+			return
+		}
+		if !hasToken(r, token) {
+			http.Error(w, "token missing or wrong", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// localCaller says whether a remote address ("ip:port") is this computer or one with a local network address.
+func localCaller(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
 // rpcRequest is one JSON-RPC 2.0 message from the client. A message without an id is a notification and gets no
@@ -104,10 +146,14 @@ const (
 )
 
 func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
-	run, err := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/mcp/"))
-	if err != nil || run <= 0 {
-		http.NotFound(w, r)
-		return
+	run := 0 // (no run; HasRun refuses it on the endpoint of the runs)
+	if r.URL.Path != "/mcp" {
+		n, err := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/mcp/"))
+		if err != nil || n <= 0 {
+			http.NotFound(w, r)
+			return
+		}
+		run = n
 	}
 	// The streamable HTTP transport lets a client open a GET stream for messages the server starts; this server never
 	// starts any, and 405 is how the specification says so.
@@ -156,11 +202,19 @@ func (s *Server) answer(ctx context.Context, run int, req rpcRequest) rpcRespons
 		if pv == "" {
 			pv = ProtocolVersion
 		}
-		resp.Result = map[string]any{
+		tools := map[string]any{}
+		if s.ListChanged {
+			tools["listChanged"] = true
+		}
+		res := map[string]any{
 			"protocolVersion": pv,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"capabilities":    map[string]any{"tools": tools},
 			"serverInfo":      map[string]any{"name": s.Name, "version": s.Version},
 		}
+		if s.Instructions != "" {
+			res["instructions"] = s.Instructions
+		}
+		resp.Result = res
 	case "ping":
 		resp.Result = map[string]any{}
 	case "tools/list":

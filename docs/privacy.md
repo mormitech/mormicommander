@@ -66,6 +66,14 @@ Only when you ask it to, and only to the place you name:
 - **Links you click.** A web address in the About window, the Help menu or a viewed document opens in your web
   browser on a click. The app does not fetch it.
 
+## What other programs can ask the app
+
+- **The MCP server** ([mcp.md](mcp.md)) is on by default and listens on the local network (port 47600), so AI programs you
+  set up can use the app's tools. It connects nowhere by itself: it only answers, only to callers with a local network
+  address, and only with the key that Configuration > AI settings shows. Such a program sees file and folder names and
+  what the panels show, and what it does with them is up to it. If it calls `check_for_updates`, the app asks GitHub as
+  described above. The connection is not encrypted. Options > AI > "MCP server" turns it off; then nothing listens.
+
 What the app does **not** do, even though it could look like it:
 
 - **Viewing a file never contacts a server.** The Lister (F3) shows HTML and Markdown files with every remote picture,
@@ -107,7 +115,7 @@ Go and page tests on macOS, Windows and Linux, the test of the whole running app
 
 | Test | What it checks |
 | --- | --- |
-| [`privacy_test.go`](../privacy_test.go) | Reads all of the Go code (its syntax tree, not a text search) and fails on anything that can open a connection, listen on a port or look up a host name outside the FTP, SFTP and WebDAV clients, which only the Net menu starts, the listeners on 127.0.0.1, and the one function of the AI client that sends a request (`send` in `internal/ai/chat_http.go`). It also follows that function back to its only callers: an AI run with the OpenRouter provider, and the model list. |
+| [`privacy_test.go`](../privacy_test.go) | Reads all of the Go code (its syntax tree, not a text search) and fails on anything that can open a connection, listen on a port or look up a host name outside the FTP, SFTP and WebDAV clients, which only the Net menu starts, the listeners on 127.0.0.1, the MCP server's one listener on the local network, and the one function of the AI client that sends a request (`send` in `internal/ai/chat_http.go`). It also follows that function back to its only callers: an AI run with the OpenRouter provider, and the model list. |
 | [`privacy_session_test.go`](../privacy_session_test.go) | Runs the app's features the way the app builds them, in a temporary folder with settings of its own, through a scripted session: browse folders, view a text file, a Markdown file with remote pictures and an HTML page with remote styles, search by name and by text, copy files, make thumbnails. It records every HTTP request and host-name lookup, and on macOS and Linux it watches the process's open sockets ([`privacy_sockets_unix_test.go`](../privacy_sockets_unix_test.go)); any attempt to reach another machine fails the test. |
 | [`frontend/test/privacy.test.js`](../frontend/test/privacy.test.js) | Checks the window's code: no script fetches anything, the pages and styles load nothing from other sites, and the only web addresses are links to the project's own sites. |
 | [`frontend/test/viewer-noremote.test.js`](../frontend/test/viewer-noremote.test.js) | Puts Markdown and HTML files full of remote pictures, styles, fonts, frames and scripts through the Lister's own rendering and checks that nothing in the result would load from the network. |

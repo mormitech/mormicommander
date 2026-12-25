@@ -166,6 +166,13 @@ mormicommander --demo
 shows a made-up home folder (and a folder with 100,000 files). Nothing on your disk is read or changed, and your settings
 are not used.
 
+## Use it from an AI program
+
+mormiCommander has an MCP server, so Claude Code and other AI programs on your computer or local network can use the
+panels, find and select files, run commands and change options; nothing they get can delete, move or overwrite files. It
+is on by default and needs the key shown in Configuration > AI settings; Options > AI turns it off. See
+[docs/mcp.md](docs/mcp.md).
+
 ## Privacy: no telemetry, and a test to prove it
 
 mormiCommander makes no network connections of its own: no telemetry, no crash reports, no usage statistics, no update
@@ -186,7 +193,8 @@ You don't have to take our word for it. The **zero-network test** checks the pro
   listeners bound to 127.0.0.1 (control mode, off unless you start it; the hand-over between windows of one app; and
   the AI tool endpoint, opened by the first AI search you start and answering only searches that are running), and
   the one function of the OpenRouter client that sends a request, which it follows back to the two things that reach
-  it: an AI search you start with that provider, and the model list you open in the AI settings.
+  it: an AI search you start with that provider, and the model list you open in the AI settings. One more listener is
+  open to the local network: the MCP server, on by default, which only answers callers that have its key.
 - [`privacy_session_test.go`](privacy_session_test.go) runs a scripted session through the app's features (browse,
   view, search, copy, thumbnails, a Markdown file with remote pictures) and fails on any HTTP request, host-name lookup
   or connection to another machine.

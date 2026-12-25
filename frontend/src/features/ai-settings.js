@@ -11,8 +11,11 @@
 // Show models: opening this dialog sends nothing over the network. The address is the one in the dialog's field, so a
 // changed address can be tried before it is saved. The page never holds a web address of its own here (the default
 // comes from Go's option), as frontend/test/privacy.test.js wants.
+//
+// The last part is the MCP server (AI.MCPServer, feature_mcp.go): other AI programs, here or on the local network, use
+// the app's tools through it. It shows the command that connects one, key included, and can make a new key.
 
-import { go, errText } from '../core/go.js';
+import { go, errText, setClipboardText } from '../core/go.js';
 import { command } from '../core/registry.js';
 import { modal, esc } from '../core/dialogs.js';
 import { applyOptions } from './config/util.js';
@@ -71,9 +74,13 @@ export function contextText(n) {
 export function optionChanges(saved, form) {
   const out = {};
   const want = { 'AI.Provider': form.provider, 'AI.OpenRouterModel': form.model.trim(), 'AI.OpenRouterURL': form.url.trim() };
+  if (form.mcp !== undefined) want['AI.MCPServer'] = form.mcp ? '1' : '0';
   for (const [k, v] of Object.entries(want)) if ((saved[k] ?? '') !== v) out[k] = v;
   return out;
 }
+
+// mcpCommand is the command that connects Claude Code on any computer of the local network to the MCP server.
+export const mcpCommand = (info) => `claude mcp add --transport http mormicommander ${info.urls[0]} --header "Authorization: Bearer ${info.token}"`;
 
 // ---- the dialog ----
 
@@ -113,6 +120,12 @@ function build(box, done, saved, hasKey) {
       <div class="mc-row"><label for="ai-url">API address</label>
         <input id="ai-url" type="text" spellcheck="false" value="${esc(saved['AI.OpenRouterURL'] || '')}">
         <p class="mc-note">OpenRouter's address, or that of another OpenAI-compatible API (https, or http on this computer only). Empty means OpenRouter.</p></div>
+    </fieldset>
+    <fieldset class="mc-ai-mcp"><legend>MCP server</legend>
+      <label><input type="checkbox" id="ai-mcp"${saved['AI.MCPServer'] === '0' ? '' : ' checked'}> Let AI programs on the local network use mormiCommander's tools</label>
+      <div class="mc-ai-mcp-on" hidden><div class="mc-ai-line"><input id="ai-mcp-command" type="text" readonly spellcheck="false" aria-label="Command that connects Claude Code">
+        <button type="button" class="mc-ai-mcp-copy">Copy</button><button type="button" class="mc-ai-mcp-newkey">New key</button></div></div>
+      <p class="mc-note mc-ai-mcpstate"></p>
     </fieldset>
     <p class="mc-note">What a run sends to the provider: your prompt, a short description of where you are (the panels' folders), and what the tools answer (file names, sizes, dates). The key stays in the system keychain.</p>
     <p class="mc-err" hidden></p>
@@ -179,6 +192,24 @@ function build(box, done, saved, hasKey) {
     }
   }
 
+  const mcpState = $('.mc-ai-mcpstate');
+  function renderMCP(info) {
+    const on = !!(info?.running && info.urls?.length && info.token);
+    $('.mc-ai-mcp-on').hidden = !on;
+    $('#ai-mcp-command').value = on ? mcpCommand(info) : '';
+    mcpState.textContent = on ? tr('This command connects Claude Code. It holds the key: whoever has it can use the tools, so keep it private.') : tr('The MCP server is not running.');
+  }
+  go.AI.MCPServerInfo().then(renderMCP, () => renderMCP(null));
+  $('.mc-ai-mcp-copy').onclick = async () => {
+    if (await setClipboardText($('#ai-mcp-command').value)) mcpState.textContent = tr('The command was copied.');
+  };
+  $('.mc-ai-mcp-newkey').onclick = async () => {
+    try {
+      renderMCP(await go.AI.MCPNewKey());
+      mcpState.textContent = tr('A new key was made. Programs with the old one can no longer connect.');
+    } catch (e) { showError(errText(e)); }
+  };
+
   $('.mc-ai-load').onclick = loadModels;
   $('.mc-ai-remove').onclick = () => { removeKey = true; keyIn.value = ''; renderKeyState(); };
   keyIn.addEventListener('input', () => { if (keyIn.value) { removeKey = false; renderKeyState(); } });
@@ -194,6 +225,7 @@ function build(box, done, saved, hasKey) {
     const form = {
       provider: box.querySelector('input[name=ai-provider]:checked')?.value === '1' ? '1' : '0',
       model: modelIn.value, url: urlIn.value,
+      mcp: saved['AI.MCPServer'] === undefined ? undefined : $('#ai-mcp').checked,
     };
     if (form.provider === '1' && !form.model.trim()) {
       showError('Choose a model for OpenRouter (Show models lists them), or choose Claude Code.');

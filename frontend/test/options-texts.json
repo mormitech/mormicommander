@@ -199,6 +199,8 @@
   "Log pack and unpack",
   "Log rename",
   "MB",
+  "MCP server port",
+  "MCP server: AI programs on the local network may use mormiCommander's tools (with the key in AI settings)",
   "Main window font",
   "Main window font size",
   "Mark locked tabs with a star",

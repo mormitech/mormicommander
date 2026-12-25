@@ -15,7 +15,7 @@ WebKitWebProcess and WebKitNetworkProcess, which do the web view's loading):
    anything sent to port 53 (a DNS lookup, even to the local resolver on 127.0.0.53) or a connection to
    systemd-resolved's socket. Unix sockets (D-Bus, X11, Wayland, WebKit's own IPC) and netlink are allowed.
 2. ss -tunap snapshots every half second: any TCP or UDP socket of a process of the tree that talks to another machine
-   or to port 53, or that listens on anything but loopback.
+   or to port 53, or that listens on anything but loopback (the MCP server's port 47600 excepted).
 
 The run fails with a report of the offending connections; it also fails when the app did not start, when the web view's
 process was never seen (so the watch would not have covered it), or when a core step of the session failed.
@@ -187,15 +187,22 @@ def parse_ss(text):
     return out
 
 
+# The MCP server for other AI programs (feature_mcp.go, on by default) listens on the local network at this port. It
+# only answers; a connection it took from another machine would still be a finding.
+MCP_LISTENER = "0.0.0.0:47600"
+
+
 def classify_ss(entry):
     """None when the socket is allowed, else why it is a finding. A connected socket may only talk to loopback (and never
-    to port 53); a listening TCP or unconnected UDP socket may only be bound to loopback."""
+    to port 53); a listening TCP or unconnected UDP socket may only be bound to loopback, but for the MCP server's one port."""
     lhost, _ = split_hostport(entry["local"])
     phost, pport = split_hostport(entry["peer"])
     if pport == "53":
         return "DNS lookup (port 53)"
     if pport != "*":
         return None if is_local_address(phost) else "connection to another machine"
+    if entry["netid"] == "tcp" and entry["state"] == "LISTEN" and entry["local"] == MCP_LISTENER:
+        return None
     if lhost in ("*", "") or is_unspecified(lhost) or not is_local_address(lhost):
         return "socket open to every network (%s)" % entry["local"]
     return None

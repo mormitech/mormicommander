@@ -44,6 +44,10 @@ func main() {
 		fmt.Printf(usage, version())
 		return
 	}
+	if o.MCP {
+		runMCPBridge(os.Stdin, os.Stdout)
+		return
+	}
 	if o.Demo {
 		startDemo()
 	}

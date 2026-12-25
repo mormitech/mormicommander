@@ -10,6 +10,9 @@ while [ -L "$src" ]; do # follow the links of the command to this file, to find 
   case $src in /*) ;; *) src=$dir/$src ;; esac
 done
 app=$(cd "$(dirname "$src")/../../.." && pwd) # mormicommander.app/Contents/Resources/bin/mormicommander
+for a in "$@"; do # --mcp talks over standard input and output, which `open` would not pass on: run the program itself
+  if [ "$a" = --mcp ]; then exec "$app/Contents/MacOS/mormicommander" --mcp; fi
+done
 args=""
 for a in "$@"; do
   case $a in

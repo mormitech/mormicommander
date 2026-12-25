@@ -316,6 +316,7 @@
   "The master password is wrong.",
   "The name is too long (at most 252 characters).",
   "The names could not be copied to the clipboard: %v",
+  "The new key could not be saved: %v",
   "The new order does not match the list.",
   "The note is too long (at most 4000 characters).",
   "The option %s could not be set: %v",

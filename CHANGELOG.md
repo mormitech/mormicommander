@@ -6,6 +6,15 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.29.1 – 2026-12-25
+
+### Added
+- MCP server: AI programs such as Claude Code, on this computer or the local network, can use mormiCommander's tools: the
+  version, the update check, the panels, finding and selecting files, commands and options. Nothing they get can delete,
+  move or overwrite files. It is on by default (port 47600) and needs the key shown in Configuration > AI settings;
+  Options > AI turns it off. The firewall may ask once about incoming connections. See docs/mcp.md.
+- `mormicommander --mcp` connects a program on the same computer without a key or an address.
+
 ## 0.29.0 – 2026-12-25
 
 Release of 0.28.1: the Network panel on Windows finds NAS boxes and Macs and opens their guest shares (see below).

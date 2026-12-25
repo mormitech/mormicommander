@@ -265,7 +265,7 @@ func configForwardWanted(args []string) bool {
 		}
 	}
 	o := parseArgs(args)
-	if o.About || o.Demo || o.Version || o.Help || o.NewInstance || o.Tool != "" || o.Control != "" {
+	if o.About || o.Demo || o.Version || o.Help || o.MCP || o.NewInstance || o.Tool != "" || o.Control != "" {
 		return false
 	}
 	if o.OpenInRunning {

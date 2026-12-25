@@ -25,6 +25,7 @@ type startOpts struct {
 	ControlFile string // --control-file PATH: where the address and token go
 	Version     bool   // --version: print the version and quit
 	Help        bool   // --help
+	MCP         bool   // --mcp: be the MCP server (on standard input and output) for the running app, no window
 	Left, Right string // folders for the panels
 	Active      string // "L" or "R"
 
@@ -67,6 +68,8 @@ func parseArgs(args []string) startOpts {
 			o.Version = true
 		case a == "--help" || a == "-help" || a == "-h":
 			o.Help = true
+		case a == "--mcp" || a == "-mcp":
+			o.MCP = true
 		case strings.HasPrefix(a, "--theme"):
 			if v, ok := value(&i, a, "--theme"); ok {
 				o.Theme = v
@@ -185,5 +188,6 @@ Usage: mormicommander [options] [left folder] [right folder]
   --control PORT               let a script drive the app (0 picks a free port); see docs/control.md
   --control-file PATH          where control mode writes its address and token
   --theme light|dark           use this theme instead of the system's
+  --mcp                        MCP server for AI programs (standard input/output); see docs/mcp.md
   --version                    print the version
 `

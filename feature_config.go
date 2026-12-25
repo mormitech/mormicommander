@@ -190,6 +190,7 @@ func (c *Configuration) Apply(values map[string]string) ([]string, error) {
 	if err := cfg.Save(); err != nil {
 		return changed, fmt.Errorf("The settings could not be saved: %v", err)
 	}
+	go aiSettingsChanged() // (it reads the settings, which are locked until this returns)
 	return changed, nil
 }
 
@@ -417,6 +418,7 @@ func (c *Configuration) Reload() error {
 		return fmt.Errorf("The settings file could not be read again: %v", err)
 	}
 	c.app.emit("config:changed")
+	aiSettingsChanged()
 	return nil
 }
 
@@ -451,6 +453,7 @@ func (c *Configuration) Restore(path string) error {
 		return fmt.Errorf("The settings could not be restored from %s: %v", path, err)
 	}
 	c.app.emit("config:changed")
+	aiSettingsChanged()
 	return nil
 }
 
@@ -499,6 +502,7 @@ func (c *Configuration) ImportTC(path string, replaceHotlist bool) (map[string]a
 		return nil, fmt.Errorf("The file could not be imported: %v", err)
 	}
 	c.app.emit("config:changed")
+	aiSettingsChanged()
 	return map[string]any{"imported": append([]string{}, rep.Imported...), "warnings": append([]string{}, rep.Warnings...)}, nil
 }
 

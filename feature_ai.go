@@ -86,6 +86,10 @@ type AI struct {
 	waiting map[int]chan string
 	mcp     *aiMCP // the MCP endpoint once the first run started it
 
+	extMu  sync.Mutex
+	ext    *mcpServer // the MCP server for other programs while it runs (feature_mcp.go)
+	closed bool       // the app is ending: the MCP server is not started again
+
 	shellOnce sync.Once
 	shellPath string            // where the login shell found claude ("" when it did not)
 	versions  map[string]string // `claude --version` by program path
@@ -133,6 +137,9 @@ type aiOptions struct {
 	// LocalURL and LocalModel are the local model of the Multi-Rename tool's AI rename plan ("" = off; issue #33).
 	LocalURL   string
 	LocalModel string
+	// MCPServer and MCPPort are the MCP server for other programs (feature_mcp.go).
+	MCPServer bool
+	MCPPort   int
 }
 
 // readAIOptions reads the AI page of the Options dialog (the defaults when the settings can't be read).
@@ -147,14 +154,15 @@ func readAIOptions() aiOptions {
 	defer configFeature.mu.Unlock()
 	opt := cfg.Settings.AI
 	return aiOptions{Provider: opt.Provider, Path: opt.ClaudePath, Model: opt.ClaudeModel, ORModel: opt.OpenRouterModel, ORURL: opt.OpenRouterURL,
-		LocalURL: opt.LocalRenameURL, LocalModel: opt.LocalRenameModel}
+		LocalURL: opt.LocalRenameURL, LocalModel: opt.LocalRenameModel, MCPServer: opt.MCPServer, MCPPort: opt.MCPPort}
 }
 
 // SetTools registers the page's tools (it may be called again; the latest list counts from the next tools/list on).
 func (x *AI) SetTools(tools []AITool) {
 	x.mu.Lock()
-	defer x.mu.Unlock()
 	x.tools = append([]AITool(nil), tools...)
+	x.mu.Unlock()
+	x.syncMCPServer() // (the page is ready: the MCP server for other programs may start)
 }
 
 // toolList is the current tool list (for tools/list).
@@ -353,6 +361,7 @@ func (x *AI) hasRun(id int) bool {
 
 // shutdown stops every run and closes the endpoint, when the app ends.
 func (x *AI) shutdown() {
+	x.closeMCPServer()
 	x.mu.Lock()
 	runs := make([]*aiRun, 0, len(x.runs))
 	for _, r := range x.runs {

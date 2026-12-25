@@ -18,3 +18,5 @@
 .mc-find-ai-providerbar { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mc-find-ai-providerbar .mc-find-ai-provider { flex: 1; min-width: 0; }
 .mc-find-ai-settings { flex: none; font-size: 12px; padding: 1px 8px; }
+.mc-ai-mcp label { display: block; margin: 2px 0 6px; }
+#ai-mcp-command { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }

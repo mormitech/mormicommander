@@ -548,6 +548,11 @@ type AIPage struct {
 	// no AI button; only a localhost address is accepted, so file names never leave the computer.
 	LocalRenameURL   string `ini:"Configuration:AILocalRenameURL" def:"" label:"Local model address for rename plans (empty = off; localhost only, like http://localhost:11434/v1)"`
 	LocalRenameModel string `ini:"Configuration:AILocalRenameModel" def:"" label:"Local model for rename plans (like llama3.2)"`
+	// The MCP server for other AI programs, here and on the local network (feature_mcp.go, docs/mcp.md): on by default
+	// (the owner's choice), and every request needs the key AI settings shows. The AI itself can't change these (the AI
+	// page is not on the tools' allow-list).
+	MCPServer bool `ini:"Configuration:AIMCPServer" def:"1" label:"MCP server: AI programs on the local network may use mormiCommander's tools (with the key in AI settings)"`
+	MCPPort   int  `ini:"Configuration:AIMCPPort" def:"47600" min:"1024" max:"65535" label:"MCP server port"`
 }
 
 // FieldInfo describes one option for dialogs, search and control mode.

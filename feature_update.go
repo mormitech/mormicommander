@@ -4,6 +4,7 @@ package main
 // app asks GitHub for the latest published release of mormitech/mormicommander (internal/update) and the page shows
 // what it found. If there is a newer version, the user may have it downloaded and installed; nothing is downloaded or
 // installed without that second choice, and nothing goes online in the background (privacy_test.go checks both).
+// The MCP server's check_for_updates tool (feature_mcp.go) asks the same question; it cannot install.
 //
 // Installing: the package is checked against the release's SHA256SUMS.txt and staged next to the running copy, then a
 // small helper waits for the app to quit, puts the new copy in place and starts it.
@@ -38,9 +39,13 @@ type Updater struct {
 	busy bool
 }
 
+// updateFeature is the one Updater, for the MCP server's check_for_updates tool (feature_mcp.go).
+var updateFeature *Updater
+
 func init() {
 	registerFeature("update", func(a *App) []exposed {
-		return []exposed{expose(&Updater{app: a})}
+		updateFeature = &Updater{app: a}
+		return []exposed{expose(updateFeature)}
 	})
 }
 
@@ -61,7 +66,7 @@ var (
 	updateNow    = version
 )
 
-// Check asks GitHub for the latest release (Help > Check for updates).
+// Check asks GitHub for the latest release (Help > Check for updates, and the MCP server's check_for_updates tool).
 func (u *Updater) Check() (UpdateInfo, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

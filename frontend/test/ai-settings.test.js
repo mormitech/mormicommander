@@ -20,6 +20,8 @@ const answers = {
   'AI.HasAPIKey': () => hasKey,
   'AI.SetAPIKey': () => { if (setKeyFails) throw new Error(setKeyFails); return null; },
   'AI.ModelsFrom': () => MODELS,
+  'AI.MCPServerInfo': () => ({ running: true, port: 47600, token: 'KEY1', urls: ['ADDRESS'] }),
+  'AI.MCPNewKey': () => ({ running: true, port: 47600, token: 'KEY2', urls: ['ADDRESS'] }),
   'DialogWindows.Open': () => { throw new Error('no windows here'); },
 };
 vi.mock('../src/core/go.js', () => {
@@ -37,7 +39,7 @@ vi.mock('../src/core/go.js', () => {
 vi.mock('../src/core/settings.js', () => ({ getSetting: (k, d) => (k === 'dialogsInWindows' ? false : d), setSetting: () => Promise.resolve(), onSettingChange: () => () => {}, allSettings: () => ({}) }));
 globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
 
-const { filterModels, perMillion, priceText, contextText, optionChanges, openAISettings } = await import('../src/features/ai-settings.js');
+const { filterModels, perMillion, priceText, contextText, optionChanges, mcpCommand, openAISettings } = await import('../src/features/ai-settings.js');
 const { getCommand } = await import('../src/core/registry.js');
 
 const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
@@ -142,6 +144,23 @@ describe('the dialog', () => {
     const applied = called('Configuration.Apply')[0].args[0];
     expect(applied).toEqual({ 'AI.Provider': '1', 'AI.OpenRouterModel': 'openai/gpt-5-mini', 'AI.OpenRouterURL': 'TYPED-URL' });
     expect(JSON.stringify(calls.filter((c) => c.k !== 'AI.SetAPIKey'))).not.toMatch(/sk-or/); // (the key goes to the keychain only)
+  });
+
+  test('the MCP server: the command with the key, a new key, and switching it off', async () => {
+    values = { 'AI.Provider': '0', 'AI.OpenRouterModel': '', 'AI.OpenRouterURL': '', 'AI.MCPServer': '1' };
+    const done = openAISettings();
+    await tick();
+    const b = box();
+    expect(b.querySelector('#ai-mcp').checked).toBe(true);
+    expect(b.querySelector('#ai-mcp-command').value).toBe(mcpCommand({ urls: ['ADDRESS'], token: 'KEY1' }));
+    expect(b.querySelector('#ai-mcp-command').value).toContain('ADDRESS --header "Authorization: Bearer KEY1"');
+    b.querySelector('.mc-ai-mcp-newkey').click();
+    await tick();
+    expect(b.querySelector('#ai-mcp-command').value).toContain('KEY2');
+    b.querySelector('#ai-mcp').checked = false;
+    b.requestSubmit();
+    expect(await done).toBe(true);
+    expect(called('Configuration.Apply')[0].args[0]).toEqual({ 'AI.MCPServer': '0' });
   });
 
   test('arrow keys in the filter move through the list; Enter there does not save', async () => {

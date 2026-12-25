@@ -7,14 +7,19 @@
 //     connects to a server they typed in (Net > FTP connect and friends), and the web file download (internal/httpdl,
 //     an http:// or https:// address the user types in Net > New FTP connection), which only the network feature and
 //     the remote file system adapters may import;
-//   - four loopback-only listeners: control mode (control.go, off unless started with --control), the "one app,
+//   - five loopback-only listeners: control mode (control.go, off unless started with --control), the "one app,
 //     several windows" hand-over (feature_config_start.go), the AI layer's MCP endpoint (feature_ai_mcp.go, only
-//     from the first AI run the user starts, for the Claude CLI that run starts) and the Lister's media player
+//     from the first AI run the user starts, for the Claude CLI that run starts), the --mcp bridge's connection to the running app
+//     (feature_mcp.go) and the Lister's media player
 //     (feature_lister_stream.go, only from the first sound or film the user plays in F3, for the app's own web view).
 //     Their address must be 127.0.0.1, written in the source;
+//   - one listener on the local network: the MCP server for other AI programs (feature_mcp.go, the function mcpListen),
+//     on unless the user turns it off in Options > AI. It only answers, never connects anywhere, and only callers with
+//     a local network address and the key (internal/ai guardLAN);
 //   - the update check (internal/update, the function get in fetch.go): GitHub's release list and release files of
 //     mormitech/mormicommander, fixed addresses, only when the user chooses Help > Check for updates and then, on a
-//     second choice, Install; TestZeroNetworkUpdater follows every call back to those two;
+//     second choice, Install, or when a program the user let in through the MCP server calls its check_for_updates tool
+//     (the check only, never an install); TestZeroNetworkUpdater follows every call back to those two;
 //   - one outbound HTTPS client: the AI layer's chat completions client (the function send in internal/ai/chat_http.go,
 //     issue #146 step 2), which talks to the API address the user set in the AI settings (OpenRouter by default). It is
 //     allowed as that one function, not as the file or the package, and TestZeroNetworkAIClient checks the only ways
@@ -66,13 +71,16 @@ func set(names ...string) map[string]bool {
 var remoteClientDirs = []string{"internal/ftp/", "internal/sftp/", "internal/webdav/", "internal/httpdl/"}
 
 // loopbackFiles may listen or dial, but only on 127.0.0.1.
-var loopbackFiles = map[string]bool{"control.go": true, "feature_config_start.go": true, "feature_ai_mcp.go": true, "feature_lister_stream.go": true}
+var loopbackFiles = map[string]bool{"control.go": true, "feature_config_start.go": true, "feature_ai_mcp.go": true, "feature_mcp.go": true, "feature_lister_stream.go": true}
 
 // outboundFuncs are the functions (by file) that may make a request to an address the user configured: the AI chat
 // completions client's send, and the SMB login that lists a server's shares when the user picks or types a server in
 // the network neighbourhood (#148).
 var outboundFuncs = map[string]map[string]bool{"internal/ai/chat_http.go": set("send"), "internal/netbrowse/shares.go": set("smbDial"),
 	"internal/update/fetch.go": set("get")}
+
+// lanListenFuncs are the functions (by file) that may listen on the local network.
+var lanListenFuncs = map[string]map[string]bool{"feature_mcp.go": set("mcpListen")}
 
 // sinkUse is one place a network name is used.
 type sinkUse struct {
@@ -226,6 +234,9 @@ func checkSink(u sinkUse) string {
 	if outboundFuncs[u.file][u.fn] {
 		return ""
 	}
+	if lanListenFuncs[u.file][u.fn] && u.call && u.name == "net.Listen" {
+		return ""
+	}
 	if loopbackFiles[u.file] {
 		if !u.call {
 			return ""
@@ -300,6 +311,9 @@ func TestZeroNetworkChecker(t *testing.T) {
 		{"control.go", `package main; import "net"; func f(p string) { net.Listen("tcp", ":"+p) }`, 1},
 		{"control.go", `package main; import ("fmt"; "net"); func f(p int) { net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", p), 0) }`, 0},
 		{"feature_config_start.go", `package main; import "net"; func f(a string) { net.Listen("tcp", a) }`, 1},
+		{"feature_mcp.go", `package main; import "net"; func mcpListen() { net.Listen("tcp4", "0.0.0.0:1") }`, 0},
+		{"feature_mcp.go", `package main; import "net"; func mcpListen() { net.Dial("tcp", "example.com:1") }`, 1},
+		{"feature_mcp.go", `package main; import "net"; func other() { net.Listen("tcp4", "0.0.0.0:1") }`, 1},
 		{"internal/ftp/x.go", `package ftp; import "net"; func f(a string) { net.Dial("tcp", a) }`, 0},
 		{"internal/ai/chat_http.go", `package ai; import "net/http"; func send(u string) { http.NewRequest("GET", u, nil); _ = &http.Client{} }`, 0},
 		{"internal/ai/chat_http.go", `package ai; import "net/http"; func other(u string) { http.Get(u) }`, 1},
