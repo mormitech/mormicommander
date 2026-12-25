@@ -221,3 +221,32 @@ func TestNetworkServerBeforeSearch(t *testing.T) {
 		t.Fatalf("a server nobody answers to: %v", err)
 	}
 }
+
+// A search that fails says why while it goes on, and stops saying it once it works.
+func TestNetworkSearchNote(t *testing.T) {
+	n, _, _ := fakeNetwork(t)
+	over := make(chan struct{})
+	n.watch = func(ctx context.Context, emit func(netbrowse.Event)) string {
+		emit(netbrowse.Event{IsNote: true, Note: "no luck"})
+		<-over
+		emit(netbrowse.Event{IsNote: true})
+		<-ctx.Done()
+		return ""
+	}
+	defer n.shutdown()
+	n.startWatch()
+	wait := func(note string) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); n.Status().Note != note; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("status %+v, want the note %q", n.Status(), note)
+			}
+		}
+	}
+	wait("no luck")
+	if s := n.Status(); s.Searching || s.Count != 0 {
+		t.Errorf("status %+v", s)
+	}
+	close(over)
+	wait("")
+}

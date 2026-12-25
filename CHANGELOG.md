@@ -6,6 +6,20 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.28.1 – 2026-12-25
+
+### Added
+- Network panel on Windows: finds the servers that announce themselves with Bonjour (NAS boxes, Macs, Linux servers) as
+  well. It only asked `net view` before, which finds nothing on many of today's Windows computers.
+- Network panel on Windows: says why when the search fails and no server was found; it stayed empty before.
+
+### Fixed
+- Windows: a share of a server that allows guests (a NAS, usually) could not be opened where Windows blocks "guest
+  access" for safety. mormiCommander now signs in as the user "guest" then; no Windows setting is changed.
+- Network panel: on a computer with two network connections (cable and Wi-Fi), a server that went away on one of them
+  disappeared from the panel although the other still reached it (macOS and Linux).
+- Network panel on macOS: servers appear as soon as they answer; each used to take three seconds.
+
 ## 0.28.0 – 2026-12-25
 
 Release of 0.27.2: network shares stay connected after mormiCommander quits (see below).

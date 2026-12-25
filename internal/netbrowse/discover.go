@@ -69,32 +69,48 @@ func runFor(ctx context.Context, d time.Duration, name string, args ...string) (
 
 // --- macOS: dns-sd ---
 
-// dnssdAdd matches a line of `dns-sd -B`: time, Add, flags, interface, domain, type, instance name. Before 10 in the
+// dnssdAdd matches a line of `dns-sd -B`: time, Add or Rmv, flags, interface, domain, type, instance name. Before 10 in the
 // morning the time starts with a blank (" 7:17:44.781").
-var dnssdAdd = regexp.MustCompile(`^\s*\S+\s+(Add|Rmv)\s+\d+\s+\d+\s+(\S+)\s+(\S+)\s+(.+?)\s*$`)
+var dnssdAdd = regexp.MustCompile(`^\s*\S+\s+(Add|Rmv)\s+\d+\s+(\d+)\s+(\S+)\s+(\S+)\s+(.+?)\s*$`)
 
-// ParseDNSSDBrowse reads the instances `dns-sd -B <type>` found (removed ones left out).
+// dnssdLine is a server that appeared (add) or went away on one network connection.
+type dnssdLine struct {
+	add       bool
+	via, name string
+}
+
+// parseDNSSDLine reads one line of `dns-sd -B`; ok is false for the headings.
+func parseDNSSDLine(l string) (a dnssdLine, ok bool) {
+	m := dnssdAdd.FindStringSubmatch(l)
+	if m == nil {
+		return a, false
+	}
+	return dnssdLine{add: m[1] == "Add", via: m[2], name: m[5]}, true
+}
+
+// ParseDNSSDBrowse reads the instances `dns-sd -B <type>` found (left out once removed on every connection).
 func ParseDNSSDBrowse(out string) (names []string) {
-	alive := map[string]bool{}
+	alive := sightings{}
+	known := map[string]bool{}
 	var order []string
 	sc := bufio.NewScanner(strings.NewReader(out))
 	for sc.Scan() {
-		m := dnssdAdd.FindStringSubmatch(sc.Text())
-		if m == nil {
+		a, ok := parseDNSSDLine(sc.Text())
+		if !ok {
 			continue
 		}
-		name := m[4]
-		if m[1] == "Add" {
-			if _, ok := alive[name]; !ok {
-				order = append(order, name)
-			}
-			alive[name] = true
-		} else {
-			alive[name] = false
+		if !a.add {
+			alive.remove(a.name, a.via)
+			continue
+		}
+		alive.add(a.name, a.via)
+		if !known[a.name] {
+			known[a.name] = true
+			order = append(order, a.name)
 		}
 	}
 	for _, n := range order {
-		if alive[n] {
+		if len(alive[n]) > 0 {
 			names = append(names, n)
 		}
 	}
@@ -114,6 +130,21 @@ func ParseDNSSDLookup(out string) (host string, port int) {
 	return strings.TrimSuffix(m[1], "."), port
 }
 
+// lookupDNSSD resolves an instance to its host and port. `dns-sd -L` never ends by itself, so it is stopped at its first
+// answer; host is "" when none comes within d.
+func lookupDNSSD(ctx context.Context, d time.Duration, name, typ string) (host string, port int) {
+	ctx, cancel := context.WithTimeout(ctx, d)
+	defer cancel()
+	lines(ctx, func(l string) {
+		if host == "" {
+			if host, port = ParseDNSSDLookup(l); host != "" {
+				cancel()
+			}
+		}
+	}, "dns-sd", "-L", name, typ, "local.")
+	return host, port
+}
+
 // discoverDNSSD browses every service type with dns-sd, then resolves each instance to its host.
 func discoverDNSSD(ctx context.Context) ([]Server, string) {
 	if _, err := exec.LookPath("dns-sd"); err != nil {
@@ -131,8 +162,7 @@ func discoverDNSSD(ctx context.Context) ([]Server, string) {
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
-					res, _ := runFor(ctx, 1500*time.Millisecond, "dns-sd", "-L", name, typ, "local.")
-					host, port := ParseDNSSDLookup(res)
+					host, port := lookupDNSSD(ctx, 1500*time.Millisecond, name, typ)
 					if host == "" {
 						return
 					}
@@ -255,13 +285,4 @@ func ParseNetView(out string) []Server {
 		list = append(list, Server{Name: name[0], Host: name[0], Kind: "smb", Source: "netbios"})
 	}
 	return list
-}
-
-func discoverNetView(ctx context.Context) ([]Server, string) {
-	text, err := runFor(ctx, Discovery+2*time.Second, "net", "view")
-	list := ParseNetView(text)
-	if err != nil && len(list) == 0 {
-		return nil, "Windows lists no servers (network discovery may be off); type a server instead."
-	}
-	return list, ""
 }

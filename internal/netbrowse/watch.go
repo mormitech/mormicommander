@@ -14,10 +14,13 @@ import (
 	"time"
 )
 
-// Event is a server that appeared (Gone false) or went away.
+// Event is a server that appeared (Gone false) or went away. With IsNote it is about the search instead: Note says why
+// it finds nothing, "" when that is over.
 type Event struct {
 	Gone   bool
 	Server Server
+	IsNote bool
+	Note   string
 }
 
 // Watch reports servers until ctx ends, with this system's tool; a tool that stops is started again after a pause.
@@ -35,6 +38,28 @@ func keepRunning(ctx context.Context, pause time.Duration, start func(context.Co
 		case <-time.After(pause):
 		}
 	}
+}
+
+// sightings remembers on which network connections each server is announced. A computer on both cable and Wi-Fi hears
+// every server twice, and one that goes away on one connection can still be there on the other.
+type sightings map[string]map[string]bool
+
+// add notes that name is announced on the connection via.
+func (s sightings) add(name, via string) {
+	if s[name] == nil {
+		s[name] = map[string]bool{}
+	}
+	s[name][via] = true
+}
+
+// remove notes that name went away on the connection via; gone means that no connection has it any more.
+func (s sightings) remove(name, via string) (gone bool) {
+	delete(s[name], via)
+	if len(s[name]) > 0 {
+		return false
+	}
+	delete(s, name)
+	return true
 }
 
 // lines runs a tool and hands each line it prints to fn, until it ends or ctx ends.
@@ -67,19 +92,28 @@ func watchDNSSD(ctx context.Context, emit func(Event)) string {
 		go func() {
 			defer wg.Done()
 			keepRunning(ctx, 10*time.Second, func(ctx context.Context) {
+				var mu sync.Mutex // guards seen, and keeps a late lookup from bringing back a server that went away
+				seen := sightings{}
 				lines(ctx, func(l string) {
-					m := dnssdAdd.FindStringSubmatch(l)
-					if m == nil {
+					a, ok := parseDNSSDLine(l)
+					if !ok {
 						return
 					}
-					name := m[4]
-					if m[1] == "Rmv" {
-						emit(Event{Gone: true, Server: Server{Name: name, Kind: kind, Source: "bonjour"}})
+					name := a.name
+					mu.Lock()
+					defer mu.Unlock()
+					if !a.add {
+						if seen.remove(name, a.via) {
+							emit(Event{Gone: true, Server: Server{Name: name, Kind: kind, Source: "bonjour"}})
+						}
 						return
 					}
+					seen.add(name, a.via)
 					go func() {
-						res, _ := runFor(ctx, 3*time.Second, "dns-sd", "-L", name, typ, "local.")
-						if host, port := ParseDNSSDLookup(res); host != "" {
+						host, port := lookupDNSSD(ctx, 3*time.Second, name, typ)
+						mu.Lock()
+						defer mu.Unlock()
+						if host != "" && len(seen[name]) > 0 {
 							emit(Event{Server: Server{Name: name, Host: host, Port: nonDefaultPort(kind, port), Kind: kind, Source: "bonjour"}})
 						}
 					}()
@@ -103,10 +137,15 @@ func watchAvahi(ctx context.Context, emit func(Event)) string {
 		go func() {
 			defer wg.Done()
 			keepRunning(ctx, 10*time.Second, func(ctx context.Context) {
+				seen := sightings{}
 				lines(ctx, func(l string) {
-					if strings.HasPrefix(l, "-;") {
-						if f := strings.Split(l, ";"); len(f) >= 5 {
-							emit(Event{Gone: true, Server: Server{Name: avahiUnescape(f[3]), Kind: kind, Source: "avahi"}})
+					// "+" and "-" lines come once per connection and IP version
+					if f := strings.Split(l, ";"); len(f) >= 5 && (f[0] == "+" || f[0] == "-") {
+						name, via := avahiUnescape(f[3]), f[1]+";"+f[2]
+						if f[0] == "+" {
+							seen.add(name, via)
+						} else if seen.remove(name, via) {
+							emit(Event{Gone: true, Server: Server{Name: name, Kind: kind, Source: "avahi"}})
 						}
 						return
 					}
@@ -118,27 +157,5 @@ func watchAvahi(ctx context.Context, emit func(Event)) string {
 		}()
 	}
 	wg.Wait()
-	return ""
-}
-
-// watchNetView asks `net view` again every minute (Windows) and reports the servers that came and went.
-func watchNetView(ctx context.Context, emit func(Event)) string {
-	have := map[string]Server{}
-	keepRunning(ctx, time.Minute, func(ctx context.Context) {
-		text, _ := runFor(ctx, 20*time.Second, "net", "view")
-		now := map[string]Server{}
-		for _, s := range ParseNetView(text) {
-			now[strings.ToLower(s.Host)] = s
-			if _, ok := have[strings.ToLower(s.Host)]; !ok {
-				emit(Event{Server: s})
-			}
-		}
-		for k, s := range have {
-			if _, ok := now[k]; !ok {
-				emit(Event{Gone: true, Server: s})
-			}
-		}
-		have = now
-	})
 	return ""
 }

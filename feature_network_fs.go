@@ -55,7 +55,7 @@ type netPanel struct {
 type NetSearch struct {
 	Searching bool   `json:"searching"` // the first seconds of the search: show that it's looking
 	Count     int    `json:"count"`     // servers found so far
-	Note      string `json:"note"`      // why nothing can be found, when it can't search
+	Note      string `json:"note"`      // why nothing can be found, when it can't search or the search failed
 	// Opening lists the servers and shares being opened now (feature_network_open.go), for a page that starts while
 	// one is: the "network-opening" event tells about the changes after that.
 	Opening []string `json:"opening"`
@@ -87,7 +87,9 @@ func (n *Network) startWatch() {
 			note := n.watch(ctx, func(ev netbrowse.Event) {
 				key := ev.Server.Kind + "\x00" + strings.ToLower(ev.Server.Name)
 				w.mu.Lock()
-				if ev.Gone {
+				if ev.IsNote {
+					w.note = ev.Note
+				} else if ev.Gone {
 					delete(w.found, key)
 				} else {
 					w.found[key] = ev.Server

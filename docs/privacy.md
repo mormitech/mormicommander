@@ -24,8 +24,8 @@ Only when you ask it to, and only to the place you name:
   folder to the app; the system does the networking for it.
 - **The Network button, when you press it** (the right end of the drive bar, or Net > Network neighbourhood; issue
   #148). Only then does the app start looking for file servers on your **local network**, with your system's own
-  tool: Bonjour (`dns-sd`) on macOS, Avahi (`avahi-browse`) on Linux, NetBIOS (`net view`, asked again every minute)
-  on Windows. From then on it keeps listening in the background until the app quits, so the Network panel stays
+  tool: Bonjour (`dns-sd`) on macOS, Avahi (`avahi-browse`) on Linux, Bonjour (Windows' own DNS service) and NetBIOS
+  (`net view`, asked again every minute) on Windows. From then on it keeps listening in the background until the app quits, so the Network panel stays
   current. Those tools send discovery queries to the local network only, never to the internet. On macOS the system
   asks once whether mormiCommander may use the local network. When you pick or type a server, the app
   connects to that server alone: to list its shares (SMB on port 445, signing in as guest unless you give a user name;
