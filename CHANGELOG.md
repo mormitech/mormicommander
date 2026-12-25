@@ -6,6 +6,11 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.30.0 – 2026-12-25
+
+Release of 0.29.1: an MCP server lets AI programs such as Claude Code use mormiCommander (see below). It also brings the
+Windows network fixes of 0.28.1, since 0.29.0 was not published.
+
 ## 0.29.1 – 2026-12-25
 
 ### Added
