@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.28.0 – 2026-12-25
+
+Release of 0.27.2: network shares stay connected after mormiCommander quits (see below).
+
 ## 0.27.2 – 2026-12-25
 
 ### Changed
