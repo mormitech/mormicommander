@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.29.0 – 2026-12-25
+
+Release of 0.28.1: the Network panel on Windows finds NAS boxes and Macs and opens their guest shares (see below).
+
 ## 0.28.1 – 2026-12-25
 
 ### Added
