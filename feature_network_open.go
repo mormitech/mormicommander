@@ -144,7 +144,7 @@ func (n *Network) sharesOf(ctx context.Context, key string, t netbrowse.Target, 
 }
 
 // mountOf mounts a share for the Network panel in the background (detached); a share the app mounted is noted, so it
-// is disconnected when the app ends, also when the user had gone elsewhere by the time it was mounted.
+// can be disconnected when the app ends (an option), also when the user had gone elsewhere by the time it was mounted.
 func (n *Network) mountOf(ctx context.Context, key string, t netbrowse.Target, c netbrowse.Creds) (netbrowse.Mounted, error) {
 	v, err := n.detached(ctx, key, func(jctx context.Context) (any, error) {
 		m, err := n.mountShare(jctx, t, c, netbrowse.MountOptions{})

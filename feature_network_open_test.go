@@ -72,7 +72,7 @@ func TestNetworkOpenGoesOnWhenTheListingStops(t *testing.T) {
 	temps := append([]string(nil), n.temps...)
 	n.mu.Unlock()
 	if len(temps) != 1 || temps[0] != "/Volumes/media" {
-		t.Errorf("temps %v: a share mounted in the background must be disconnected at the end too", temps)
+		t.Errorf("temps %v: a share mounted in the background must be noted too, for the option to disconnect it at the end", temps)
 	}
 }
 

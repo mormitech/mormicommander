@@ -9,8 +9,9 @@ package main
 //
 // Servers that were connected are remembered in network.json in the settings folder (address and user name, never a
 // password), newest first. A password is kept only when the user ticks "Save the password", in the system keychain
-// under a name made from the server and user (netKeyName). A share that "Open" had to mount is disconnected again when the app ends; a mapped
-// one stays.
+// under a name made from the server and user (netKeyName). Shares stay connected when the app ends, so other programs can
+// go on using their files; with Options > Operation > "Disconnect network shares opened here on exit" the ones "Open" had
+// to mount are disconnected then (a mapped one always stays).
 
 import (
 	"context"
@@ -39,9 +40,10 @@ type Network struct {
 	watch        func(context.Context, func(netbrowse.Event)) string
 	openKeychain func() (keychain.Keychain, error)
 	dir          func() string // where network.json lives
+	dropAtExit   func() bool   // the option "Disconnect network shares opened here on exit"
 
 	mu    sync.Mutex
-	temps []string  // shares Open mounted, disconnected at the end
+	temps []string  // shares Open mounted, disconnected at the end when the option says so
 	w     *netPanel // the Network panel's background search (feature_network_fs.go)
 	op    *netOpens // servers and shares being opened, and the cached share lists (feature_network_open.go)
 }
@@ -62,7 +64,14 @@ func init() {
 
 func newNetwork(a *App) *Network {
 	return &Network{app: a, discover: netbrowse.Discover, shares: netbrowse.Shares, mount: netbrowse.Mount,
-		unmount: netbrowse.Unmount, watch: netbrowse.Watch, openKeychain: keychain.Open, dir: configDir}
+		unmount: netbrowse.Unmount, watch: netbrowse.Watch, openKeychain: keychain.Open, dir: configDir,
+		dropAtExit: disconnectSharesOnExit}
+}
+
+// disconnectSharesOnExit reads the option (off by default, and when the settings can't be read).
+func disconnectSharesOnExit() bool {
+	s, ok := currentSettings()
+	return ok && s.Operation.DisconnectShares
 }
 
 // NetServer is a server in the Network dialog.
@@ -190,7 +199,7 @@ func (n *Network) Shares(ctx context.Context, r NetRequest) (NetShares, error) {
 }
 
 // Open makes a share readable and returns the folder to show: a UNC path on Windows, a mounted folder elsewhere (a
-// mount Open made is disconnected again when the app ends).
+// mount Open made is disconnected when the app ends only if the option says so).
 func (n *Network) Open(ctx context.Context, r NetRequest) (NetMounted, error) {
 	return n.connect(ctx, r, false)
 }
@@ -277,10 +286,13 @@ func (n *Network) Forget(address string) error {
 	return n.saveRecent(keep)
 }
 
-// shutdown stops the background search and disconnects the shares Open mounted.
+// shutdown stops the background search and, when the option is on, disconnects the shares Open mounted.
 func (n *Network) shutdown() {
 	if w := n.watchState(); w.stop != nil {
 		w.stop()
+	}
+	if !n.dropAtExit() {
+		return
 	}
 	n.mu.Lock()
 	temps := n.temps

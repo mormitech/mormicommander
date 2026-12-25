@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"mormicommander/internal/config"
 	"mormicommander/internal/keychain"
 	"mormicommander/internal/netbrowse"
 	"mormicommander/internal/vfs"
@@ -96,9 +97,14 @@ func TestNetworkPasswordNotSavedUnlessAsked(t *testing.T) {
 	}
 }
 
-// Open's own mounts are disconnected when the app ends; mapped shares stay.
-func TestNetworkOpenMountsAreTemporary(t *testing.T) {
+// Shares stay connected when the app ends. With the option on, Open's own mounts are disconnected; mapped ones stay.
+func TestNetworkMountsAtExit(t *testing.T) {
+	if s, ok := config.LookupSetting("Operation.DisconnectShares"); !ok || s.Default != "0" {
+		t.Fatalf("the option must exist and be off by default: %+v %v", s, ok)
+	}
 	n, _, unmounted := fakeNetwork(t)
+	drop := false
+	n.dropAtExit = func() bool { return drop }
 	ctx := context.Background()
 	if m, err := n.Open(ctx, NetRequest{Address: "smb://nas.local", Share: "media"}); err != nil || !m.NeedAuth {
 		t.Fatalf("open without a password: %+v %v", m, err)
@@ -113,6 +119,11 @@ func TestNetworkOpenMountsAreTemporary(t *testing.T) {
 	if _, err := n.Open(ctx, NetRequest{Address: "smb://nas.local"}); err == nil {
 		t.Fatal("open without a share was accepted")
 	}
+	n.shutdown()
+	if len(*unmounted) != 0 {
+		t.Fatalf("disconnected at the end with the option off: %v", *unmounted)
+	}
+	drop = true
 	n.shutdown()
 	if len(*unmounted) != 1 || (*unmounted)[0] != "/Volumes/media" {
 		t.Fatalf("disconnected at the end: %v, want only the opened share", *unmounted)

@@ -8,7 +8,7 @@ package main
 //     ("network-servers"), which rereads a panel showing the folder.
 //   - network://<server> lists the server's shares (asking for a user name and password through the page's
 //     "network-auth" event when the server wants them).
-//   - network://<server>/<share> mounts the share (Open: disconnected again when the app ends) and shows the real
+//   - network://<server>/<share> mounts the share (Open: it stays mounted when the app ends, unless the option says otherwise) and shows the real
 //     folder, whose ".." leads back to the shares.
 //
 // smb://, nfs:// and afp:// typed in the path bar work the same way: smb://nas lists the shares of nas, smb://nas/media

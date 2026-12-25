@@ -6,6 +6,16 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.27.2 – 2026-12-25
+
+### Changed
+- Network shares opened in a panel stay connected when mormiCommander quits or restarts, as in Finder, so other programs
+  can go on using files from them (a music player's list, for one). They stay until you disconnect them or sign out.
+
+### Added
+- Options > Operation > "Disconnect network shares opened here on exit" (off by default) disconnects them on exit, as
+  before.
+
 ## 0.27.1 – 2026-12-24
 
 ### Added

@@ -679,6 +679,7 @@ Disconnect=Kapcsolat bontása
 Disconnect from {server}=Kapcsolat bontása: {server}
 Disconnect network drive=Hálózati meghajtó leválasztása
 Disconnect network drive…=Hálózati meghajtó leválasztása…
+Disconnect network shares opened here on exit=Az itt megnyitott hálózati megosztások leválasztása kilépéskor
 Disconnected from {name}.=Kapcsolat bontva: {name}.
 Disconnected {name}.=Leválasztva: {name}.
 Display=Megjelenítés

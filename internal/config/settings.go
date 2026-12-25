@@ -198,6 +198,9 @@ type OperationPage struct {
 	// StandaloneTools (F-852, TC's /S=L): "mormicommander -S=L file" opens only a Lister window, without the file
 	// manager's window, and the app ends when that window closes. Off by default: the file manager opens too, as before.
 	StandaloneTools bool `ini:"Configuration:StandaloneTools" def:"0" label:"-S=L on the command line opens only the Lister window"`
+	// DisconnectShares: the network shares the panels connected (feature_network.go) are disconnected when the program
+	// ends. Off by default: they stay connected, as in Finder, so other programs can go on using their files.
+	DisconnectShares bool `ini:"Configuration:DisconnectSharesOnExit" def:"0" label:"Disconnect network shares opened here on exit"`
 }
 
 // ViewerEditorPage (F-420).

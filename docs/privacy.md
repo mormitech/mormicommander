@@ -30,8 +30,9 @@ Only when you ask it to, and only to the place you name:
   asks once whether mormiCommander may use the local network. When you pick or type a server, the app
   connects to that server alone: to list its shares (SMB on port 445, signing in as guest unless you give a user name;
   NFS through `showmount`), and, when you open or map a share, the system mounts it (macOS like Finder's Connect to
-  Server, Linux through GVfs, Windows as a network drive). A share that Open had to mount is disconnected again when
-  the app ends. The servers you connected to are remembered in `network.json` in the settings folder (address and
+  Server, Linux through GVfs, Windows as a network drive). Shares stay connected when the app ends, until
+  you disconnect them or sign out; Options > Operation > "Disconnect network shares opened here on exit" disconnects the
+  ones opened in a panel. The servers you connected to are remembered in `network.json` in the settings folder (address and
   user name, never a password); a password is kept only when you tick "Save the password", in your system's secret
   store as described below. Starting the app never searches the network.
 - **AI search, when you start it.** The AI tab of Find files uses the provider you chose in **Configuration > AI
