@@ -6,6 +6,11 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.32.0 – 2026-12-26
+
+Release of 0.31.1: the Network panel asks for a sign-in when a share refuses you, opened shares no longer add buttons to
+the drive bar, and the drive bar scrolls with the Network button always in sight (see below).
+
 ## 0.31.1 – 2026-12-26
 
 ### Added
