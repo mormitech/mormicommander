@@ -36,3 +36,7 @@ test('the notice counts the entries read so far, and says nothing while the coun
   expect(countText(1)).toBe('1 entry read so far');
   expect(countText(12345)).toMatch(/^12.345 entries read so far$/);
 });
+
+test('connecting to a server or share is not called "not responding"', () => {
+  expect(slowText('network://NAS/media', true)).toEqual({ title: 'Still connecting…', hint: 'Esc or Cancel stops waiting.' });
+});

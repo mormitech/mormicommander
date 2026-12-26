@@ -41,7 +41,7 @@ function count(p, s) {
 
 // show puts the notice over a panel's file list and returns it.
 function show(p) {
-  const t = slowText(p.path);
+  const t = slowText(p.path, !!p.waiting);
   const el = document.createElement('div');
   el.className = 'slowread';
   el.setAttribute('role', 'status');

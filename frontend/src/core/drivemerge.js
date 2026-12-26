@@ -2,7 +2,8 @@
 // network share ("network://DiskStation/z", "smb://nas.local/z") is mounted by the system when it is opened, and the
 // mounted volume would then show a second button for the same share. So such a volume is marked hidden (the drive bar
 // and the drive list skip it; disconnecting, ejecting and the trash warnings still know it) while a mapped button stands
-// for its share, and the button keeps the volume's folder (mount) so it lights up while a panel is inside it.
+// for its share. So is a share the Network panel mounted only to show its files (opened: feature_network_opened.go), as
+// nobody asked for a button; the Network button lights up inside it. The mapped button keeps the volume's folder (mount) so it lights up while a panel is inside it.
 
 // shareOfPath reads the server and share of a network panel path, or null for any other path.
 export function shareOfPath(p) {
@@ -28,7 +29,7 @@ export function mergeMaps(vols, maps, { keepOrder = false } = {}) {
       ? buttons.find((x) => { const s = shareOfPath(x.path); return s && s.share.toLowerCase() === v.share.toLowerCase() && sameServer(s.host, v.host); })
       : null;
     if (b) b.mount = v.path;
-    out.push(b ? { ...v, hidden: true } : v);
+    out.push(b || v.opened ? { ...v, hidden: true } : v);
   }
   // in groups, each in its own order: disks and Home, network drives (mounted, then mapped), mapped folders. On Windows
   // the drive letters keep their A-Z order (keepOrder).

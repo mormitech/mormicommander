@@ -1,5 +1,7 @@
 // Pure helpers of the network neighbourhood (features/network.js, board issue #148).
 
+import { t as tr } from '../core/i18n.js';
+
 // networkVolumes are the volumes that can be disconnected: network shares, not stale-free local disks.
 export const networkVolumes = (volumes) => (volumes || []).filter((v) => v.kind === 'network');
 
@@ -63,4 +65,17 @@ export function netParent(p) {
   const rest = m[2];
   const i = rest.lastIndexOf('/');
   return i < 0 ? 'network://' : m[1] + rest.slice(0, i);
+}
+
+// authText is what the sign-in question says: a server that wants a sign-in, or one that refused a share it lists.
+export function authText(server, share) {
+  return share
+    ? tr('{server} refused access to {share}. Sign in as a user who may open it.', { server, share })
+    : tr('{server} wants a user name and password.', { server });
+}
+
+// shareName is the share in a typed address (smb://nas/media/films → media), or the address when it has none.
+export function shareName(address) {
+  const m = /^(?:[a-z]+:)?[\\/]*[^\\/]+[\\/]+([^\\/]+)/i.exec(String(address || '').trim());
+  return m ? m[1] : String(address || '');
 }

@@ -14,8 +14,10 @@ export function slowStep(since, loading, now, delay = SLOW_MS) {
 }
 
 // slowText is what the notice says. prev is the folder the panel still shows (where Esc or Cancel leaves it), or ''
-// when nothing was shown yet (the app is starting).
-export function slowText(prev) {
+// when nothing was shown yet (the app is starting). connecting: a server or share is being connected, which takes time
+// (or waits for macOS's sign-in window) without anything being wrong; the panel shows that folder already.
+export function slowText(prev, connecting = false) {
+  if (connecting) return { title: 'Still connecting…', hint: 'Esc or Cancel stops waiting.' };
   return {
     title: 'Not responding, retrying…',
     hint: prev ? `Esc or Cancel stays in ${prev}.` : 'Esc or Cancel stops waiting.',

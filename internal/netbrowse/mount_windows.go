@@ -76,7 +76,9 @@ func Mount(ctx context.Context, t Target, c Creds, o MountOptions) (Mounted, err
 	}
 	switch r {
 	case 0:
-	case windows.ERROR_ACCESS_DENIED, windows.ERROR_LOGON_FAILURE, windows.ERROR_INVALID_PASSWORD:
+	case windows.ERROR_ACCESS_DENIED:
+		return Mounted{}, ErrRefused
+	case windows.ERROR_LOGON_FAILURE, windows.ERROR_INVALID_PASSWORD:
 		return Mounted{}, ErrAuth
 	case errorSessionCredentialConflict:
 		if letter == "" {

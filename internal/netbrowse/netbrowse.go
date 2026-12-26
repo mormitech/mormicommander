@@ -14,6 +14,7 @@ package netbrowse
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
 	"strconv"
@@ -53,6 +54,10 @@ type Creds struct {
 
 // ErrAuth means the server wants a (different) user name and password.
 var ErrAuth = errors.New("the server wants a user name and password")
+
+// ErrRefused means the server is reached but doesn't let this user (or a guest) open the share: servers also list
+// shares that only some of their users may open. It is an ErrAuth too, since another user name may help.
+var ErrRefused = fmt.Errorf("the server refused access to the share: %w", ErrAuth)
 
 // ParseTarget reads what the user typed: smb://[user@]host[:port][/share], afp://..., nfs://host/export,
 // \\host[\share] or //host[/share], or a bare host[/share] (SMB).

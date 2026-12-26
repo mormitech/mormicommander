@@ -43,3 +43,10 @@ test('network folders being opened: keys, which folders open, and their parents'
   expect(netParent('smb://nas/media')).toBe('smb://nas');
   expect(netParent('smb://nas')).toBe('network://');
 });
+
+test('the sign-in question names a share the server refused', async () => {
+  const { authText, shareName } = await import('../src/features/network-lib.js');
+  expect(authText('NAS', '')).toBe('NAS wants a user name and password.');
+  expect(authText('NAS', 'media')).toBe('NAS refused access to media. Sign in as a user who may open it.');
+  for (const a of ['smb://nas/media', 'smb://pat@nas/media/films', '\\\\nas\\media', 'nas/media']) expect(shareName(a)).toBe('media');
+});

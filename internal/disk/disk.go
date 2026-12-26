@@ -26,6 +26,9 @@ type Volume struct {
 	// that a share you put on it as a network:// button is the same one: "" when not known.
 	Host  string `json:"host,omitempty"`
 	Share string `json:"share,omitempty"`
+	// Opened is a network share the Network panel connected only to show it (feature_network_opened.go): the drive bar
+	// leaves it out, since the user didn't ask for a button.
+	Opened bool `json:"opened,omitempty"`
 }
 
 // Usage is the size and free space of the volume a path lives on.

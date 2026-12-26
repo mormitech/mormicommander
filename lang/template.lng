@@ -91,6 +91,8 @@
 {path} is already there. Replace it?=
 {prog} is already the default for {kind}.=
 {selSize} of {size} in {sel} of {files} selected=
+{server} refused access to {share}. Sign in as a user who may open it.=
+{server} wants a user name and password.=
 {size} ({bytes} bytes) in {files} and {folders}=
 {size} in {files}, {folders}=
 {time} left=

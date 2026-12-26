@@ -45,3 +45,13 @@ test('the drive bar comes in groups: disks, network drives, mapped folders', () 
   // Windows keeps the drive letters in their order
   expect(mergeMaps(vols, [], { keepOrder: true }).map((v) => v.name)).toEqual(['Macintosh HD', 'Home', 'music', 'USB']);
 });
+
+test('a share the Network panel only opened has no button', () => {
+  const vols = [
+    { name: 'music', path: '/Volumes/music', kind: 'network', host: 'nas', share: 'music' },
+    { name: '_upload', path: '/Volumes/_upload', kind: 'network', host: 'pc', share: '_upload', opened: true },
+  ];
+  expect(mergeMaps(vols, []).map((v) => `${v.name}${v.hidden ? ':hidden' : ''}`)).toEqual(['music', '_upload:hidden']); // (still known, for disconnecting)
+  // mapped by the user: the mapped button stands for it
+  expect(mergeMaps(vols, [{ name: '_upload', path: 'network://pc/_upload' }]).filter((v) => !v.hidden).map((v) => v.mount || v.path)).toEqual(['/Volumes/music', '/Volumes/_upload']);
+});

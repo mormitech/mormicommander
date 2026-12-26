@@ -149,9 +149,7 @@ func (n *Network) mountOf(ctx context.Context, key string, t netbrowse.Target, c
 	v, err := n.detached(ctx, key, func(jctx context.Context) (any, error) {
 		m, err := n.mountShare(jctx, t, c, netbrowse.MountOptions{})
 		if err == nil && m.Made {
-			n.mu.Lock()
-			n.temps = append(n.temps, m.Path)
-			n.mu.Unlock()
+			n.noteOpened(m.Path)
 			if n.app != nil {
 				n.app.emit("system-volumes")
 			}

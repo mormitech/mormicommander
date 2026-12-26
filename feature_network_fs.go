@@ -180,14 +180,25 @@ func (n *Network) panelCreds(t netbrowse.Target) (netbrowse.Target, netbrowse.Cr
 }
 
 // errNetAuth is what the panel shows while the page asks for a user name and password.
-type errNetAuth struct{ server string }
+// share is set when the server refused that share (to a guest, or to the user signed in now).
+type errNetAuth struct{ server, share string }
 
-func (e errNetAuth) Error() string { return e.server + " wants a user name and password." }
+func (e errNetAuth) Error() string {
+	if e.share != "" {
+		return e.server + " refused access to " + e.share + "."
+	}
+	return e.server + " wants a user name and password."
+}
 
-// askAuth tells the page to ask for credentials for t, to show path again afterwards.
-func (n *Network) askAuth(t netbrowse.Target, path string) error {
-	n.app.emit("network-auth", map[string]string{"address": netbrowse.Target{Kind: t.Kind, Host: t.Host, Port: t.Port}.URL(), "user": t.User, "path": path, "server": t.Host})
-	return errNetAuth{t.Host}
+// askAuth tells the page to ask for credentials for t, to show path again afterwards. why is the mount's or listing's
+// error: a refused share is named, so it is clear that the server was reached and which folder it keeps closed.
+func (n *Network) askAuth(t netbrowse.Target, path string, why error) error {
+	e := errNetAuth{server: t.Host}
+	if errors.Is(why, netbrowse.ErrRefused) {
+		e.share = strings.TrimPrefix(t.Share, "/")
+	}
+	n.app.emit("network-auth", map[string]string{"address": netbrowse.Target{Kind: t.Kind, Host: t.Host, Port: t.Port}.URL(), "user": t.User, "path": path, "server": t.Host, "share": e.share})
+	return e
 }
 
 // serverName is a server's entry in the root folder: its name, with the protocol when it isn't SMB, and no "/".
@@ -332,7 +343,7 @@ func (n *Network) listNetwork(ctx context.Context, p string) (vfs.Listing, error
 	if share == "" && t.Kind != "afp" {
 		list, err := n.sharesOf(ctx, p, t, c)
 		if errors.Is(err, netbrowse.ErrAuth) {
-			return vfs.Listing{}, n.askAuth(t, p)
+			return vfs.Listing{}, n.askAuth(t, p, err)
 		}
 		if err != nil {
 			return vfs.Listing{}, err
@@ -364,7 +375,7 @@ func (n *Network) listNetwork(ctx context.Context, p string) (vfs.Listing, error
 	w.mu.Unlock()
 	m, err := n.mountOf(ctx, p, t, c)
 	if errors.Is(err, netbrowse.ErrAuth) {
-		return vfs.Listing{}, n.askAuth(t, p)
+		return vfs.Listing{}, n.askAuth(t, p, err)
 	}
 	if err != nil {
 		return vfs.Listing{}, err

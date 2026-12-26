@@ -35,7 +35,8 @@ Only when you ask it to, and only to the place you name:
   when you open or map a share, the system mounts it (macOS like Finder's Connect to Server, Linux through GVfs,
   Windows as a network drive). Shares stay connected when the app ends, until you disconnect them or sign out;
   Options > Operation > "Disconnect network shares opened here on exit" disconnects the ones opened in a panel. The servers
-  you connected to are remembered in `network.json` in the settings folder (address and user name, never a password);
+  you connected to are remembered in `network.json` in the settings folder (address and user name, never a password); the folders where
+  shares it opened are mounted are in `network-opened.json` there;
   a password is kept only when you tick "Save the password", in your system's secret store as described below.
   Starting the app never searches the network.
 - **AI search, when you start it.** The AI tab of Find files uses the provider you chose in **Configuration > AI

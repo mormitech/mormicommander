@@ -19,7 +19,7 @@ import { command } from '../core/registry.js';
 import { showList } from '../core/popup.js';
 import { formDialog, inputDialog, esc } from '../core/dialogs.js';
 import { go, on, errText } from '../core/go.js';
-import { networkVolumes, typedAddress, hasShare, typedPath, isNetworkRoot, bannerText, netKey, isNetFolder, netParent } from './network-lib.js';
+import { networkVolumes, typedAddress, hasShare, typedPath, isNetworkRoot, bannerText, netKey, isNetFolder, netParent, authText, shareName } from './network-lib.js';
 import { Panel } from '../core/panel.js';
 import { tm } from '../core/i18n.js';
 
@@ -33,11 +33,12 @@ let status = { searching: false, count: 0, note: '', opening: [] };
 let opening = new Set();
 const pending = new Map();
 
-// askCreds asks for the user name and password of a server; null when cancelled.
+// askCreds asks for the user name and password of a server; null when cancelled. prev: the user name to start with, and
+// the share the server refused, if it did.
 function askCreds(server, prev = {}) {
   const chk = (id, on, label) => `<label class="mc-check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(label)}</label>`;
   return formDialog(`Sign in to ${server}`,
-    `<p>${esc(server)} wants a user name and password.</p>
+    `<p>${esc(authText(server, prev.share))}</p>
      <div class="mc-row"><label for="net-user">User name:</label><input id="net-user" type="text" spellcheck="false" autocomplete="off" value="${esc(prev.user || '')}" autofocus></div>
      <div class="mc-row"><label for="net-pass">Password:</label><input id="net-pass" type="password" autocomplete="off"></div>
      <div class="mc-row"><label for="net-domain">Domain:</label><input id="net-domain" type="text" spellcheck="false" placeholder="(usually empty)"></div>
@@ -54,7 +55,7 @@ async function withAuth(label, req, fn) {
   for (;;) {
     const r = await fn(req);
     if (!r.needAuth) return r;
-    const c = await askCreds(label, { user: req.user });
+    const c = await askCreds(label, { user: req.user, share: r.refused ? shareName(req.address) : '' });
     if (!c) return null;
     req = { ...req, ...c };
   }
@@ -208,7 +209,7 @@ export function init(app) {
     if (asking) return;
     asking = true;
     try {
-      const c = await askCreds(a.server, { user: a.user });
+      const c = await askCreds(a.server, { user: a.user, share: a.share });
       if (!c) return;
       await go.Network.SetCreds({ address: a.address, ...c });
       const p = app.cur;

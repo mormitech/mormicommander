@@ -7,6 +7,7 @@
 // Features use the panel through its methods (go, reload, setCursor, select..., targets) and the app's events
 // ('panel', 'cursor', 'selection'), never by poking the DOM. See docs/ARCHITECTURE.md for the list.
 
+import { driveStrip, showButton, updateFade } from './drivescroll.js';
 import { go, errText } from './go.js';
 import { F, splitExt, date, attr, size, plural, cellSize, display, footerSize, dosName, bytes } from './format.js';
 import { sortEntries } from './sort.js';
@@ -627,19 +628,32 @@ export class Panel {
     let last = -1;
     // the Network button (features/network.js, #148) closes the bar: servers and shares on the local network
     // Home and Network show only their icon (the tooltip names them); Network sits at the right end of the bar
-    const inNet = /^(network|smb|nfs|afp):\/\//i.test(currentPath ?? this.path ?? '');
+    // (it is also lit inside a share the Network panel opened, which has no button of its own: core/drivemerge.js)
+    const inNet = /^(network|smb|nfs|afp):\/\//i.test(currentPath ?? this.path ?? '') || !!on?.opened;
     const net = this.app.openNetwork ? `<button type="button" class="mc-drive-net mc-drive-icon${inNet ? ' on' : ''}" data-net="1" title="Network: servers and shared folders on the local network" aria-label="Network">${driveIcon('lan')}</button>` : '';
     // Options > Layout > "Show how full each drive is under its drive button" (F-714): a thin bar along each button
     const usage = this.app.config?.values?.['Layout.DriveBarUsage'] === '1';
-    this.$.drives.innerHTML = volumes.map((v, i) => {
-      if (v.hidden) return ''; // (a mounted share a mapped button stands for: core/drivemerge.js)
+    // the buttons scroll in a strip of their own that stays, with its scroll position, when they are drawn again; the
+    // Network button stands outside it, so it is always in sight (core/drivescroll.js)
+    const bar = this.$.drives;
+    let strip = bar.querySelector('.mc-drive-scroll');
+    if (!strip) bar.replaceChildren(strip = driveStrip({ drag: () => this.app.platform !== 'darwin' }));
+    strip.innerHTML = volumes.map((v, i) => {
+      if (v.hidden) return ''; // (a mounted share with no button, or a mapped one: core/drivemerge.js)
       const iconOnly = v.kind === 'home';
       const name = esc(shortName(v, this.app.platform));
       const g = group(v), sep = last >= 0 && g !== last;
       last = g;
       return `${sep ? '<span class="mc-drive-sep" aria-hidden="true"></span>' : ''}<button type="button" data-i="${i}" class="${v === on && !inNet ? 'on' : ''}${iconOnly ? ' mc-drive-icon' : ''}"${iconOnly ? ` aria-label="${name}"` : ''} title="${esc(v.label ? `${v.name} ${v.label}` : v.name)} – ${esc(v.path)}${v.total ? ` – ${esc(size(v.free))} free of ${esc(size(v.total))}` : ''}">${driveIcon(v.net ? 'network' : v.kind)}${iconOnly ? '' : name}${usageBar(usage, v)}</button>`;
-    }).join('') + net;
-    this.$.drives.onclick = (ev) => {
+    }).join('');
+    bar.querySelector('.mc-drive-net')?.remove();
+    bar.insertAdjacentHTML('beforeend', net);
+    // a drive that just became the panel's own is brought into sight; otherwise the strip stays as the user left it
+    const lit = strip.querySelector('button.on'), key = lit ? on.path : '';
+    if (lit && key !== this.litDrive) showButton(strip, lit);
+    this.litDrive = key;
+    updateFade(strip);
+    bar.onclick = (ev) => {
       const b = ev.target.closest('button');
       if (!b) return;
       this.app.setActive(this);

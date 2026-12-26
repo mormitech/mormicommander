@@ -212,6 +212,15 @@ body.about-mode { overflow: auto; }
 /* Home and Network show only their icon; Network keeps to the right end of the bar (network.js, #148) */
 .drivebar button.mc-drive-icon { padding: 1px 6px; }
 .drivebar .mc-drive-net { margin-left: auto; flex: none; }
+/* The drive buttons scroll sideways when they don't fit, fading out at an end with more behind it (core/drivescroll.js) */
+.mc-drive-scroll { display: flex; gap: 2px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+    --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.mc-drive-scroll::-webkit-scrollbar { display: none; }
+.mc-drive-scroll.fade-l { --fl: 24px; }
+.mc-drive-scroll.fade-r { --fr: 24px; }
+.mc-drive-scroll > button { flex: none; }
+.mc-drive-scroll.dragging, .mc-drive-scroll.dragging button { cursor: grabbing; }
 /* Folders have no extension (a dot in a folder name is part of its name): their size (a calculated folder size can be long) also takes the empty Ext column, so
    it is shown in full instead of cut off. Not when the Ext column is switched off (then there is nothing to take). */
 body:not(.mc-config-no-ext) .row.dir > .e { display: none; }

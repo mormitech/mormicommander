@@ -279,6 +279,9 @@ func (f *FS) Volumes() []disk.Volume {
 	if f.app.mock != nil {
 		return mockVolumes
 	}
+	if networkFeature != nil {
+		return networkFeature.markOpened(disk.Volumes)
+	}
 	return disk.Volumes()
 }
 

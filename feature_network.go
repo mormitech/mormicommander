@@ -42,10 +42,11 @@ type Network struct {
 	dir          func() string // where network.json lives
 	dropAtExit   func() bool   // the option "Disconnect network shares opened here on exit"
 
-	mu    sync.Mutex
-	temps []string  // shares Open mounted, disconnected at the end when the option says so
-	w     *netPanel // the Network panel's background search (feature_network_fs.go)
-	op    *netOpens // servers and shares being opened, and the cached share lists (feature_network_open.go)
+	mu     sync.Mutex
+	temps  []string   // shares Open mounted, disconnected at the end when the option says so
+	w      *netPanel  // the Network panel's background search (feature_network_fs.go)
+	openMu sync.Mutex // guards network-opened.json (feature_network_opened.go)
+	op     *netOpens  // servers and shares being opened, and the cached share lists (feature_network_open.go)
 }
 
 var networkFeature *Network
@@ -111,6 +112,7 @@ type NetShares struct {
 type NetMounted struct {
 	Path     string `json:"path"`
 	NeedAuth bool   `json:"needAuth"`
+	Refused  bool   `json:"refused"` // (with NeedAuth) the server knows the share but doesn't let this user open it
 }
 
 // mountShare mounts t with n.mount and gives the app the focus back afterwards when it had it before: on macOS the
@@ -224,16 +226,16 @@ func (n *Network) connect(ctx context.Context, r NetRequest, keep bool) (NetMoun
 	}
 	m, err := n.mountShare(ctx, t, n.creds(t, r), o)
 	if errors.Is(err, netbrowse.ErrAuth) {
-		return NetMounted{NeedAuth: true}, nil
+		return NetMounted{NeedAuth: true, Refused: errors.Is(err, netbrowse.ErrRefused)}, nil
 	}
 	if err != nil {
 		return NetMounted{}, err
 	}
 	n.remember(t, r)
-	if m.Made && !keep {
-		n.mu.Lock()
-		n.temps = append(n.temps, m.Path)
-		n.mu.Unlock()
+	if keep {
+		n.forgetOpened(m.Path) // asked for as a drive now: it gets its button
+	} else if m.Made {
+		n.noteOpened(m.Path)
 	}
 	if m.Made {
 		n.app.emit("system-volumes")
@@ -257,6 +259,7 @@ func (n *Network) Disconnect(ctx context.Context, path string) error {
 		}
 	}
 	n.mu.Unlock()
+	n.forgetOpened(path)
 	n.app.emit("system-volumes")
 	return nil
 }

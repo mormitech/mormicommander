@@ -6,6 +6,23 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.31.1 – 2026-12-26
+
+### Added
+- Drive bar: when the buttons don't fit, they scroll sideways, with a two-finger pan on macOS and by holding the mouse
+  button and dragging on Windows and Linux. They fade out at an end that has more behind it. The Network button stays
+  in sight at the right end.
+
+### Changed
+- Network panel: opening a share no longer puts a button for it on the drive bar; the Network button lights up inside it.
+  A share connected with Net > Connect network drive, mapped to the drive bar, or mounted by Finder keeps its button.
+  Net > Disconnect network drive still lists every connected share.
+
+### Fixed
+- Network panel: a share the server lists but refuses to open now says so and asks for a user name and password. On macOS
+  the system's "You do not have permission to access this server" alert came up instead, while the panel said "Not
+  responding, retrying…". A share that takes long to connect now says "Still connecting…".
+
 ## 0.31.0 – 2026-12-26
 
 Release of 0.30.1: the Network panel finds Windows PCs that share files (see below).

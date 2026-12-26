@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -22,8 +23,9 @@ func mountedAt(ctx context.Context, t Target) string {
 	return matchMount(ParseMountTable(string(out)), t)
 }
 
-// Mount mounts t under /Volumes the way Finder does (AppleScript "mount volume"). Without a user name macOS may show
-// its own sign-in window.
+// Mount mounts t under /Volumes. An SMB share is first tried without any window of macOS (netfs_darwin.go), so that a
+// share the server refuses gets the app's own sign-in question instead of macOS's alert. Everything else goes the way
+// Finder does it (AppleScript "mount volume"); without a user name macOS may then show its own sign-in window.
 func Mount(ctx context.Context, t Target, c Creds, _ MountOptions) (Mounted, error) {
 	if t.Share == "" && t.Kind != "afp" {
 		return Mounted{}, errors.New("choose a share first")
@@ -33,6 +35,18 @@ func Mount(ctx context.Context, t Target, c Creds, _ MountOptions) (Mounted, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute) // the user may be typing in macOS's sign-in window
 	defer cancel()
+	if t.Kind == "smb" {
+		err := quietMount(ctx, t, c)
+		if err == nil {
+			if p := mountedAt(ctx, t); p != "" {
+				return Mounted{Path: p, Made: true}, nil
+			}
+		} else if ctx.Err() != nil {
+			return Mounted{}, ctx.Err()
+		} else if final := quietError(err, c); final != nil {
+			return Mounted{}, final
+		}
+	}
 	cmd := exec.CommandContext(ctx, "osascript", "-")
 	cmd.Stdin = strings.NewReader(MountScript(t, c))
 	out, err := cmd.CombinedOutput()
@@ -50,6 +64,18 @@ func Mount(ctx context.Context, t Target, c Creds, _ MountOptions) (Mounted, err
 		return Mounted{Path: p, Made: true}, nil
 	}
 	return Mounted{}, fmt.Errorf("%s was connected, but its folder can't be found under /Volumes", t.URL())
+}
+
+// quietError is what a failed quietMount means for the user: ErrRefused, ErrAuth, or nil to go on with "mount volume",
+// which shows macOS's own window (a server that wants a sign-in, when no user name is known) or gives the reason.
+func quietError(err error, c Creds) error {
+	switch {
+	case errors.Is(err, syscall.EACCES):
+		return ErrRefused
+	case errors.Is(err, syscall.EAUTH) && c.User != "":
+		return ErrAuth
+	}
+	return nil
 }
 
 // Unmount disconnects the share mounted at path.
