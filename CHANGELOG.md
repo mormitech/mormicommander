@@ -6,6 +6,10 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.31.0 – 2026-12-26
+
+Release of 0.30.1: the Network panel finds Windows PCs that share files (see below).
+
 ## 0.30.1 – 2026-12-26
 
 ### Added
