@@ -130,12 +130,13 @@ func TestNetConfigureFTP(t *testing.T) {
 func TestNetSitesStoreAndMasterPassword(t *testing.T) {
 	n, asked := testNet(t, map[string]string{"master-new": "m4ster", "master": "m4ster"})
 	id, err := n.SaveSite(NetSite{Name: "Box", Folder: "Work/Clients", Protocol: "sftp", Host: "sftp://bob@box.example:2222/home/bob",
-		Password: "pw1", SavePassword: true, ShowHidden: true, Passive: true})
+		Password: "pw-1", SavePassword: true, ShowHidden: true, Passive: true})
 	if err != nil {
 		t.Fatal(err)
 	}
+	// (the "-" is never in the base64 of the encrypted password, which can hold any three letters by chance)
 	b, _ := os.ReadFile(n.storePath)
-	if bytes.Contains(b, []byte("pw1")) {
+	if bytes.Contains(b, []byte("pw-1")) {
 		t.Fatal("the password is in the file in plain text")
 	}
 	l, err := n.Sites()
@@ -165,7 +166,7 @@ func TestNetSitesStoreAndMasterPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, _ := n2.loadStore()
-	if pw, err := st.Password(id, box); err != nil || pw != "pw1" {
+	if pw, err := st.Password(id, box); err != nil || pw != "pw-1" {
 		t.Fatalf("password %q %v", pw, err)
 	}
 	// unticking "save password" removes it
