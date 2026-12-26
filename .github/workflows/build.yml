@@ -462,6 +462,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # 47600 is in the range Linux picks the local port of outgoing connections from; when one of the runner's has it, the
+      # app's MCP server takes a free port instead, which the check rightly reports as an unexpected listener.
+      - name: Keep the MCP server's port free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=47600
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
@@ -482,7 +486,9 @@ jobs:
         run: scripts/zero_network.sh --selftest --out "$RUNNER_TEMP/zero-network/selftest"
       - name: Zero-network session
         timeout-minutes: 8
-        run: scripts/zero_network.sh --out "$RUNNER_TEMP/zero-network/session" "$RUNNER_TEMP/app/mormicommander"
+        run: |
+          sudo ss -tanp | grep ':47600' || echo "port 47600 is free"
+          scripts/zero_network.sh --out "$RUNNER_TEMP/zero-network/session" "$RUNNER_TEMP/app/mormicommander"
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
