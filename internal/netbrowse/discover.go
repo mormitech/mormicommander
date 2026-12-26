@@ -21,13 +21,20 @@ const Discovery = 3 * time.Second
 // serviceKinds maps the Bonjour/Avahi service types to the protocol.
 var serviceKinds = map[string]string{"_smb._tcp": "smb", "_afpovertcp._tcp": "afp", "_nfs._tcp": "nfs"}
 
-// Discover finds the servers on the local network with this system's tool. It never fails: a missing tool or a
+// Discover finds the servers on the local network with this system's tool, and Windows PCs with NetBIOS. It never fails: a missing tool or a
 // network without servers gives an empty list (and the reason, for the page to show).
 func Discover(ctx context.Context) ([]Server, string) {
 	ctx, cancel := context.WithTimeout(ctx, Discovery+2*time.Second)
 	defer cancel()
+	var pcs []Server
+	done := make(chan struct{})
+	go func() { defer close(done); pcs, _ = nbSearch(ctx) }()
 	list, note := discover(ctx)
-	return Dedup(list), note
+	<-done
+	if len(pcs) > 0 {
+		note = ""
+	}
+	return Dedup(addPCs(list, pcs)), note
 }
 
 // Dedup keeps one entry per kind and host (or name), sorted by name.

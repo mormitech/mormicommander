@@ -6,6 +6,13 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.30.1 – 2026-12-26
+
+### Added
+- Network panel: finds Windows PCs that share files, on macOS, Linux and Windows. They don't announce themselves with
+  Bonjour, so until now they had to be typed (`smb://192.168.1.20`). Like the rest of the search, it starts only when you
+  open the Network panel, and asks only the local network (see docs/privacy.md).
+
 ## 0.30.0 – 2026-12-25
 
 Release of 0.29.1: an MCP server lets AI programs such as Claude Code use mormiCommander (see below). It also brings the

@@ -37,6 +37,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -74,10 +75,11 @@ var remoteClientDirs = []string{"internal/ftp/", "internal/sftp/", "internal/web
 var loopbackFiles = map[string]bool{"control.go": true, "feature_config_start.go": true, "feature_ai_mcp.go": true, "feature_mcp.go": true, "feature_lister_stream.go": true}
 
 // outboundFuncs are the functions (by file) that may make a request to an address the user configured: the AI chat
-// completions client's send, and the SMB login that lists a server's shares when the user picks or types a server in
-// the network neighbourhood (#148).
+// completions client's send, the SMB login that lists a server's shares when the user picks or types a server in
+// the network neighbourhood (#148), and that neighbourhood's search for Windows PCs, a NetBIOS broadcast on private
+// networks (TestZeroNetworkSearch follows it back to the Network panel).
 var outboundFuncs = map[string]map[string]bool{"internal/ai/chat_http.go": set("send"), "internal/netbrowse/shares.go": set("smbDial"),
-	"internal/update/fetch.go": set("get")}
+	"internal/update/fetch.go": set("get"), "internal/netbrowse/netbios.go": set("nbSearch", "nbOpen")}
 
 // lanListenFuncs are the functions (by file) that may listen on the local network.
 var lanListenFuncs = map[string]map[string]bool{"feature_mcp.go": set("mcpListen")}
@@ -382,6 +384,42 @@ func callSites(t *testing.T, dir string, name string) map[string][]string {
 		})
 	}
 	return out
+}
+
+// TestZeroNetworkSearch follows the search for Windows PCs back to what the user does: nbSearch is used by Watch and
+// Discover only, and the app calls those only from the Network panel's search and its Discover.
+func TestZeroNetworkSearch(t *testing.T) {
+	src, err := os.ReadFile("internal/netbrowse/netbios.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(src), "nbSearch("); n != 1 {
+		t.Errorf("netbios.go has nbSearch( %d times; only its declaration may be there", n)
+	}
+	for _, file := range goSources(t) {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(b)
+		if strings.Contains(s, "nbSearch") && file != "internal/netbrowse/netbios.go" && file != "internal/netbrowse/watch.go" && file != "internal/netbrowse/discover.go" {
+			t.Errorf("%s uses nbSearch; only Watch and Discover may", file)
+		}
+		if (strings.Contains(s, "netbrowse.Watch") || strings.Contains(s, "netbrowse.Discover")) && file != "feature_network.go" {
+			t.Errorf("%s searches the network; only the Network panel may", file)
+		}
+	}
+	starts := callSites(t, ".", "startWatch")
+	if len(starts) == 0 {
+		t.Error("no call of startWatch found; the check is not looking")
+	}
+	for file, fns := range starts {
+		for _, fn := range fns {
+			if file != "feature_network_fs.go" || (fn != "Network.awaitServer" && fn != "Network.listNetwork") {
+				t.Errorf("%s: %s starts the network search; only opening the Network panel or a server in it may", file, fn)
+			}
+		}
+	}
 }
 
 // TestZeroNetworkAIClient follows the AI client's one network function back to what the user does: send is called by

@@ -1,8 +1,8 @@
 // Package netbrowse is the network neighbourhood (board issue #148): it finds file servers on the local network, lists
 // a server's shared folders, and opens, maps (mounts) and disconnects them with each system's own mechanism.
 //
-//   - Finding servers: Bonjour on macOS (dns-sd), Avahi on Linux (avahi-browse), Bonjour and NetBIOS on Windows (dnsapi, net view). A
-//     server can always be typed by hand (smb://server, \\server, nfs://server).
+//   - Finding servers: Bonjour on macOS (dns-sd), Avahi on Linux (avahi-browse), Bonjour and NetBIOS on Windows (dnsapi, net view),
+//     and on all three a NetBIOS broadcast for Windows PCs (netbios.go). A server can always be typed by hand (smb://server, \\server, nfs://server).
 //   - Listing shares: SMB through an SMB2/3 client in the process (go-smb2), so a password never goes on a command
 //     line; NFS exports through showmount.
 //   - Open and map: macOS mounts under /Volumes like Finder's Connect to Server (AppleScript "mount volume", given its

@@ -23,10 +23,17 @@ type Event struct {
 	Note   string
 }
 
-// Watch reports servers until ctx ends, with this system's tool; a tool that stops is started again after a pause.
-// note says why nothing can be found (a missing tool), "" when the watch runs.
+// Watch reports servers until ctx ends, with this system's tool (one that stops is started again after a pause) and,
+// for Windows PCs, NetBIOS (netbios.go). Why nothing can be found (a missing tool) comes as a note event.
 func Watch(ctx context.Context, emit func(Event)) (note string) {
-	return watch(ctx, emit)
+	j := newJoined(emit)
+	done := make(chan struct{})
+	go func() { defer close(done); nbWatch(ctx, nbPause, nbSearch, j.fromNetBIOS) }()
+	if note := watch(ctx, j.fromSystem); note != "" {
+		j.fromSystem(Event{IsNote: true, Note: note})
+	}
+	<-done
+	return ""
 }
 
 // keepRunning runs start again and again until ctx ends, pausing between runs.

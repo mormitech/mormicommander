@@ -23,18 +23,21 @@ Only when you ask it to, and only to the place you name:
   saved, and only while you use that connection. A network share (SMB, NFS, AFP) that your system has mounted is just a
   folder to the app; the system does the networking for it.
 - **The Network button, when you press it** (the right end of the drive bar, or Net > Network neighbourhood; issue
-  #148). Only then does the app start looking for file servers on your **local network**, with your system's own
-  tool: Bonjour (`dns-sd`) on macOS, Avahi (`avahi-browse`) on Linux, Bonjour (Windows' own DNS service) and NetBIOS
-  (`net view`, asked again every minute) on Windows. From then on it keeps listening in the background until the app quits, so the Network panel stays
-  current. Those tools send discovery queries to the local network only, never to the internet. On macOS the system
-  asks once whether mormiCommander may use the local network. When you pick or type a server, the app
-  connects to that server alone: to list its shares (SMB on port 445, signing in as guest unless you give a user name;
-  NFS through `showmount`), and, when you open or map a share, the system mounts it (macOS like Finder's Connect to
-  Server, Linux through GVfs, Windows as a network drive). Shares stay connected when the app ends, until
-  you disconnect them or sign out; Options > Operation > "Disconnect network shares opened here on exit" disconnects the
-  ones opened in a panel. The servers you connected to are remembered in `network.json` in the settings folder (address and
-  user name, never a password); a password is kept only when you tick "Save the password", in your system's secret
-  store as described below. Starting the app never searches the network.
+  #148). Only then does the app start looking for file servers on your **local network**, with your system's own tool:
+  Bonjour (`dns-sd`) on macOS, Avahi (`avahi-browse`) on Linux, Bonjour (Windows' own DNS service) and NetBIOS (`net
+  view`, asked again every minute) on Windows. On all three it also finds Windows PCs, which don't announce themselves
+  that way: once a minute it asks your private networks, by a NetBIOS broadcast (UDP port 137), which computers are in
+  a workgroup, and asks the ones that answer for their names and whether they take SMB connections (port 445). From
+  then on it keeps listening in the background until the app quits, so the Network panel stays current. Those tools
+  send discovery queries to the local network only, never to the internet. On macOS the system asks once whether
+  mormiCommander may use the local network. When you pick or type a server, the app connects to that server alone: to
+  list its shares (SMB on port 445, signing in as guest unless you give a user name; NFS through `showmount`), and,
+  when you open or map a share, the system mounts it (macOS like Finder's Connect to Server, Linux through GVfs,
+  Windows as a network drive). Shares stay connected when the app ends, until you disconnect them or sign out;
+  Options > Operation > "Disconnect network shares opened here on exit" disconnects the ones opened in a panel. The servers
+  you connected to are remembered in `network.json` in the settings folder (address and user name, never a password);
+  a password is kept only when you tick "Save the password", in your system's secret store as described below.
+  Starting the app never searches the network.
 - **AI search, when you start it.** The AI tab of Find files uses the provider you chose in **Configuration > AI
   settings** (issue #146). Either way the model gets **only mormiCommander's own tools**: no shell, no file reading or
   writing, and nothing that deletes, moves or overwrites. Nothing runs unless you start a search there.
@@ -115,7 +118,7 @@ Go and page tests on macOS, Windows and Linux, the test of the whole running app
 
 | Test | What it checks |
 | --- | --- |
-| [`privacy_test.go`](../privacy_test.go) | Reads all of the Go code (its syntax tree, not a text search) and fails on anything that can open a connection, listen on a port or look up a host name outside the FTP, SFTP and WebDAV clients, which only the Net menu starts, the listeners on 127.0.0.1, the MCP server's one listener on the local network, and the one function of the AI client that sends a request (`send` in `internal/ai/chat_http.go`). It also follows that function back to its only callers: an AI run with the OpenRouter provider, and the model list. |
+| [`privacy_test.go`](../privacy_test.go) | Reads all of the Go code (its syntax tree, not a text search) and fails on anything that can open a connection, listen on a port or look up a host name outside the FTP, SFTP and WebDAV clients, which only the Net menu starts, the listeners on 127.0.0.1, the MCP server's one listener on the local network, the Network panel's search for Windows PCs, and the one function of the AI client that sends a request (`send` in `internal/ai/chat_http.go`). It also follows that function back to its only callers: an AI run with the OpenRouter provider, and the model list. |
 | [`privacy_session_test.go`](../privacy_session_test.go) | Runs the app's features the way the app builds them, in a temporary folder with settings of its own, through a scripted session: browse folders, view a text file, a Markdown file with remote pictures and an HTML page with remote styles, search by name and by text, copy files, make thumbnails. It records every HTTP request and host-name lookup, and on macOS and Linux it watches the process's open sockets ([`privacy_sockets_unix_test.go`](../privacy_sockets_unix_test.go)); any attempt to reach another machine fails the test. |
 | [`frontend/test/privacy.test.js`](../frontend/test/privacy.test.js) | Checks the window's code: no script fetches anything, the pages and styles load nothing from other sites, and the only web addresses are links to the project's own sites. |
 | [`frontend/test/viewer-noremote.test.js`](../frontend/test/viewer-noremote.test.js) | Puts Markdown and HTML files full of remote pictures, styles, fonts, frames and scripts through the Lister's own rendering and checks that nothing in the result would load from the network. |
