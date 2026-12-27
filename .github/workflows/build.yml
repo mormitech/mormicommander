@@ -16,17 +16,15 @@ jobs:
         include:
           - os: macos-latest
             artifact: mormicommander-macos
-          - os: ubuntu-latest
-            artifact: mormicommander-linux
           - os: windows-latest
             artifact: mormicommander-windows
     runs-on: ${{ matrix.os }}
     # Whether the signing secrets are there (a step's own if can't look at secrets directly).
-    env:
+    env: &build-env
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
       HAS_APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
       HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@v4
       # Go is pinned to the version go.mod names, so every run (and every system) builds with the same compiler.
       # setup-go keeps the module and build caches between runs, keyed on go.sum.
@@ -290,10 +288,22 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The same steps on Linux, as a job of its own: the jobs that test the Linux package (deb, zero-network) start as soon as
+  # it is there, also when GitHub has no free macOS runner and the build job above waits or is cancelled.
+  build-linux:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: mormicommander-linux
+    runs-on: ${{ matrix.os }}
+    env: *build-env
+    steps: *build-steps
+
   # The .deb installed the way a user would, on a clean Ubuntu with no GTK 4 or WebKitGTK 6.0: apt has to bring them, and
   # the app has to start.
   deb:
-    needs: build
+    needs: build-linux
     runs-on: ubuntu-latest
     container: ubuntu:24.04
     env:
@@ -458,7 +468,7 @@ jobs:
   # ss takes snapshots; any connection to another machine, DNS lookup or socket open to the network fails the job.
   # The detector first proves itself on a planted connection (a TEST-NET address) and on its parser's unit tests.
   zero-network:
-    needs: build
+    needs: build-linux
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -550,7 +560,7 @@ jobs:
   # Pushing a tag like v0.5.0 attaches every package to a GitHub release.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, deb, zero-network, build-gtk3, deb-gtk3]
+    needs: [build, build-linux, deb, zero-network, build-gtk3, deb-gtk3]
     runs-on: ubuntu-latest
     permissions:
       contents: write
