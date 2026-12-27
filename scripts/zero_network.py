@@ -15,7 +15,8 @@ WebKitWebProcess and WebKitNetworkProcess, which do the web view's loading):
    anything sent to port 53 (a DNS lookup, even to the local resolver on 127.0.0.53) or a connection to
    systemd-resolved's socket. Unix sockets (D-Bus, X11, Wayland, WebKit's own IPC) and netlink are allowed.
 2. ss -tunap snapshots every half second: any TCP or UDP socket of a process of the tree that talks to another machine
-   or to port 53, or that listens on anything but loopback (the MCP server's port 47600 excepted).
+   or to port 53, or that listens on anything but loopback (the MCP server's port excepted: a free one
+   that the test picks and sets in the app's settings, so a port taken on this machine does not matter).
 
 The run fails with a report of the offending connections; it also fails when the app did not start, when the web view's
 process was never seen (so the watch would not have covered it), or when a core step of the session failed.
@@ -30,8 +31,10 @@ import argparse
 import ipaddress
 import json
 import os
+import random
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import sys
@@ -187,12 +190,24 @@ def parse_ss(text):
     return out
 
 
-# The MCP server for other AI programs (feature_mcp.go, on by default) listens on the local network at this port. It
+def free_mcp_port(ports=range(20000, 30000)):
+    """A port nothing uses here, for the app's MCP server. It is below the range Linux takes the local ports of outgoing
+    connections from (32768 and up), so none of those can take it before the app does."""
+    ports = list(ports)
+    random.shuffle(ports)
+    for port in ports:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("0.0.0.0", port))
+                return port
+            except OSError:
+                continue
+    raise MCError("no free port for the MCP server")
+
+
+# The MCP server for other AI programs (feature_mcp.go, on by default) listens on the local network at mcp_port. It
 # only answers; a connection it took from another machine would still be a finding.
-MCP_LISTENER = "0.0.0.0:47600"
-
-
-def classify_ss(entry):
+def classify_ss(entry, mcp_port=None):
     """None when the socket is allowed, else why it is a finding. A connected socket may only talk to loopback (and never
     to port 53); a listening TCP or unconnected UDP socket may only be bound to loopback, but for the MCP server's one port."""
     lhost, _ = split_hostport(entry["local"])
@@ -201,7 +216,7 @@ def classify_ss(entry):
         return "DNS lookup (port 53)"
     if pport != "*":
         return None if is_local_address(phost) else "connection to another machine"
-    if entry["netid"] == "tcp" and entry["state"] == "LISTEN" and entry["local"] == MCP_LISTENER:
+    if entry["netid"] == "tcp" and entry["state"] == "LISTEN" and mcp_port and entry["local"] == "0.0.0.0:%d" % mcp_port:
         return None
     if lhost in ("*", "") or is_unspecified(lhost) or not is_local_address(lhost):
         return "socket open to every network (%s)" % entry["local"]
@@ -215,14 +230,14 @@ def is_unspecified(host):
         return False
 
 
-def ss_findings(entries, pids):
+def ss_findings(entries, pids, mcp_port=None):
     """The entries of the given processes that are findings: [(entry, reason, comm, pid)]."""
     out = []
     for e in entries:
         mine = [(c, p) for c, p in e["procs"] if p in pids]
         if not mine:
             continue
-        why = classify_ss(e)
+        why = classify_ss(e, mcp_port)
         if why:
             out.append((e, why) + mine[0])
     return out
@@ -291,6 +306,7 @@ class SSWatcher(threading.Thread):
         super().__init__(daemon=True)
         self.root, self.interval, self.log_path = root, interval, log_path
         self.findings, self.snapshots, self.sockets_seen = [], 0, set()
+        self.mcp_port = None  # the one port the app may listen on for the local network
         self.stop_event = threading.Event()
 
     def run(self):
@@ -317,7 +333,7 @@ class SSWatcher(threading.Thread):
                 if key not in self.sockets_seen:
                     self.sockets_seen.add(key)
                     log.write("%s %s %s %s -> %s %s\n" % (time.strftime("%H:%M:%S"), e["netid"], e["state"], e["local"], e["peer"], e["procs"]))
-        for e, why, comm, pid in ss_findings(entries, pids):
+        for e, why, comm, pid in ss_findings(entries, pids, self.mcp_port):
             f = "%s %s %s -> %s (pid %d, %s): %s" % (e["netid"], e["state"], e["local"], e["peer"], pid, comm, why)
             if f not in self.findings:
                 self.findings.append(f)
@@ -647,11 +663,13 @@ def app_env(root, config):
     return env
 
 
-def start_app(app, root, tree, out, attempt):
+def start_app(app, root, tree, out, attempt, mcp_port):
     """Starts the app under dbus-run-session, xvfb-run and strace; returns (mc, proc, strace_log, app_pid)."""
     left, right = tree[0], tree[1]
     config = os.path.join(root, "config-%d" % attempt)
     os.makedirs(config, exist_ok=True)
+    with open(os.path.join(config, "mormicommander.ini"), "w") as f:
+        f.write("[Configuration]\nAIMCPPort=%d\n" % mcp_port)
     control = os.path.join(root, "control-%d.json" % attempt)
     trace_log = os.path.join(out, "strace-%d.log" % attempt)
     argv = ["dbus-run-session", "--", "xvfb-run", "-a", "-s", "-screen 0 1400x900x24",
@@ -733,8 +751,9 @@ def run_session(app, out, keep):
     try:
         for attempt in range(1, 4):
             try:
-                print("== starting the app (attempt %d)" % attempt, flush=True)
-                mc, proc, trace_log, app_pid = start_app(app, root, tree, out, attempt)
+                ss.mcp_port = free_mcp_port()
+                print("== starting the app (attempt %d, MCP port %d)" % (attempt, ss.mcp_port), flush=True)
+                mc, proc, trace_log, app_pid = start_app(app, root, tree, out, attempt, ss.mcp_port)
                 break
             except MCError as e:
                 print("  " + str(e), flush=True)

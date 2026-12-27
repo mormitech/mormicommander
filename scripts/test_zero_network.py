@@ -6,6 +6,7 @@ the process tree. They run on any system:
 """
 import os
 import sys
+import socket
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -163,6 +164,25 @@ class SSParsing(unittest.TestCase):
             ("93.184.215.14:443", "connection to another machine", "WebKitNetworkP", 4713),
         ])
         self.assertEqual(zn.ss_findings(entries, {4711, 4712}), [], "loopback listener and connections are allowed")
+
+    def test_only_the_mcp_port_may_listen(self):
+        def why(local, port, netid="tcp", state="LISTEN", peer="0.0.0.0:*"):
+            return zn.classify_ss({"netid": netid, "state": state, "local": local, "peer": peer, "procs": []}, port)
+        self.assertIsNone(why("0.0.0.0:21000", 21000))
+        self.assertIn("open to every network", why("0.0.0.0:21001", 21000))
+        self.assertIn("open to every network", why("0.0.0.0:47600", 21000))
+        self.assertIn("open to every network", why("0.0.0.0:21000", None))
+        self.assertIn("open to every network", why("0.0.0.0:21000", 21000, "udp", "UNCONN"))
+        self.assertIn("another machine", why("10.0.0.2:21000", 21000, state="ESTAB", peer="10.0.0.9:50000"))
+
+    def test_free_port_skips_a_taken_one(self):
+        with socket.socket() as s:
+            s.bind(("0.0.0.0", 0))
+            s.listen(1)
+            taken = s.getsockname()[1]
+            with self.assertRaises(zn.MCError):
+                zn.free_mcp_port([taken])
+        self.assertIn(zn.free_mcp_port(), range(20000, 30000))
 
 
 class ProcTree(unittest.TestCase):
