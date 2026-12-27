@@ -29,6 +29,8 @@ Windows Recycle Bin. Used by `internal/fileops` for Trash jobs (F8/Delete with "
 - macOS: ordinary items go through Finder (so "Put Back" works; the first call triggers the automation prompt).
   Symbolic links go through `NSFileManager trashItemAtURL` via AppleScriptObjC, because Finder needs an alias and an
   alias coercion resolves the link, which would trash its target instead of the link.
+  Items of a synced folder (OneDrive, Google Drive, iCloud Drive) go that way too, because Finder refuses what is not
+  downloaded; Finder is tried only if it fails.
 - Linux: `gio trash`, else trash-cli's `trash-put`; both trash links as links.
 - Windows: PowerShell with `Microsoft.VisualBasic.FileIO.FileSystem` and `SendToRecycleBin`, one call per item.
 - Paths travel as arguments or an environment variable, never inside script text.

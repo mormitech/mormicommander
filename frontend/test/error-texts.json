@@ -75,6 +75,7 @@
   "%s was connected, but its folder can't be found under /Volumes",
   "%v (the original content is kept in %s)",
   "%w (the archive is inside another archive or on a server)",
+  "%w (without Finder: %v)",
   "%w (wrong password?)",
   "A colour is written as #rrggbb.",
   "A column can't be shown: %v",

@@ -1131,6 +1131,7 @@ Only in the cloud: opening it downloads it=Csak a felhőben van: megnyitáskor l
 Syncing=Szinkronizálás folyamatban
 Only on this computer: not in the cloud=Csak ezen a gépen van: a felhőben nincs
 On this computer and in the cloud=Ezen a gépen és a felhőben is megvan
+%w (without Finder: %v)=%w (a Finder nélkül: %v)
 Could not be synced=Nem sikerült szinkronizálni
 Mark the other copies in the list=A többi példány kijelölése a listában
 Marked {what} ({size}).=Megjelölve: {what} ({size}).

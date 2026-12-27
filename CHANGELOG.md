@@ -8,8 +8,15 @@ version is changed only when a round of features is merged.
 
 ## 0.33.0 – 2026-12-27
 
-Release of 0.32.1: the keyboard follows the questions of a delete, also those of Finder and OneDrive, and files in synced
-folders show their cloud state (see below).
+Release of 0.32.1 and 0.32.2: the keyboard follows the questions of a delete, also those of Finder and OneDrive, files in
+synced folders show their cloud state, and online-only files and folders can be deleted (see below).
+
+## 0.32.2 – 2026-12-27
+
+### Fixed
+- Delete on macOS: a file or folder in OneDrive, Google Drive or iCloud Drive whose contents are not all downloaded can go
+  to the trash. Finder refused it with "The operation can't be completed because … needs to be downloaded", so items in
+  synced folders now go to the trash without Finder, which is used only if that fails.
 
 ## 0.32.1 – 2026-12-27
 

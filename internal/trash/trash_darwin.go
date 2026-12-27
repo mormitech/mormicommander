@@ -6,6 +6,10 @@ package trash
 // Links therefore go through NSFileManager's trashItemAtURL instead (via AppleScriptObjC), which moves the link
 // itself. Paths always travel as script arguments, never inside the script text.
 //
+// Items of a synced folder (OneDrive, Google Drive, iCloud Drive …) also go through NSFileManager first: told by a
+// script, Finder refuses a file or folder whose contents are not all on this computer, with an alert of its own ("The
+// operation can't be completed because … needs to be downloaded"). Should NSFileManager fail there, Finder is tried.
+//
 // A Finder call can hang: while macOS waits for the user to allow the automation (or when the prompt can't be shown
 // at all) the call simply does not return, and a Trash job then sits at 0%. So the Finder call carries an AppleScript
 // timeout (a minute plus a second per item), the helper is killed when the caller's context ends, and the two known
@@ -16,8 +20,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
+
+	"mormicommander/internal/cloudfile"
 )
 
 const supported = true
@@ -69,18 +76,44 @@ func moveDirect(ctx context.Context, path string) error {
 	return osascript(ctx, linkScript, []string{path})
 }
 
-// moveMany sends the links in one NSFileManager call and everything else in one Finder call.
+// inCloud tells whether an item lies in a synced folder; the tests replace it.
+var inCloud = func(path string) bool { return cloudfile.InCloud(filepath.Dir(path)) }
+
+// moveCloud trashes one item of a synced folder: without Finder, and through Finder only when that fails.
+func moveCloud(ctx context.Context, path string) error {
+	direct := osascript(ctx, linkScript, []string{path})
+	if direct == nil || ctx.Err() != nil {
+		return direct
+	}
+	if err := check(path); err != nil {
+		return direct // (nothing is left to try with)
+	}
+	if err := osascript(ctx, finderScript(finderTimeout(1)), []string{path}); err != nil {
+		return fmt.Errorf("%w (without Finder: %v)", err, direct)
+	}
+	return nil
+}
+
+// moveMany sends the links in one NSFileManager call, each item of a synced folder on its own (moveCloud), and
+// everything else in one Finder call.
 func moveMany(ctx context.Context, paths []string) error {
-	var links, plain []string
+	var links, cloud, plain []string
 	for _, p := range paths {
 		if isSymlink(p) {
 			links = append(links, p)
+		} else if inCloud(p) {
+			cloud = append(cloud, p)
 		} else {
 			plain = append(plain, p)
 		}
 	}
 	if len(links) > 0 {
 		if err := osascript(ctx, linkScript, links); err != nil {
+			return err
+		}
+	}
+	for _, p := range cloud {
+		if err := moveCloud(ctx, p); err != nil {
 			return err
 		}
 	}
