@@ -6,6 +6,11 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.33.0 – 2026-12-27
+
+Release of 0.32.1: the keyboard follows the questions of a delete, also those of Finder and OneDrive, and files in synced
+folders show their cloud state (see below).
+
 ## 0.32.1 – 2026-12-27
 
 ### Added
