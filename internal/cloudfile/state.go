@@ -33,9 +33,13 @@ func InCloud(dir string) bool {
 	return inCloud(dir)
 }
 
-// States is the state of the named items of a synced folder (items without a state are left out).
+// States is the state of the named items of a synced folder (items without a state are left out). In a folder that is
+// not synced nothing has a state: Windows itself does not tell an ordinary file there from one not uploaded yet.
 func States(dir string, names []string) map[string]State {
 	out := make(map[string]State, len(names))
+	if len(names) == 0 || !InCloud(dir) {
+		return out
+	}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	next := make(chan string)
