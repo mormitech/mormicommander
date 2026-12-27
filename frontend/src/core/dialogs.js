@@ -26,6 +26,7 @@ import { waitForUser } from './busy.js';
 import { getSetting } from './settings.js';
 import { mirrorDialog, mirrorAvailable, now } from './mirror.js';
 import { PAGE_ONLY_KINDS } from './mirror-dom.js';
+import { moveButton } from './dialogkeys.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export { esc };
@@ -132,6 +133,17 @@ function hookPageFocus() {
   });
 }
 
+// focusBack gives the focus of a closed dialog back to what had it before. Questions of a job can close in any order
+// (the progress box goes while a question over it is still open), so when that element is gone, the focus goes to what
+// had it before the dialog it was in; a dialog still open keeps it.
+function focusBack(entry) {
+  const top = open.findLast((e) => !e.detached);
+  if (!entry.detached && top?.back.contains(document.activeElement)) return;
+  let e = entry;
+  while (e && !e.prevFocus?.isConnected) e = e.under;
+  e?.prevFocus?.focus?.();
+}
+
 export function modal(build, cancelValue, meta = {}) {
   const t0 = now();
   return waitForUser(new Promise((resolve) => {
@@ -158,7 +170,7 @@ export function modal(build, cancelValue, meta = {}) {
       back.remove();
       open.splice(open.indexOf(entry), 1);
       window.removeEventListener('keydown', key, true);
-      if (hadFocus) prevFocus?.focus?.();
+      if (hadFocus) focusBack(entry);
       resolve(v);
     };
     entry.done = done;
@@ -186,6 +198,7 @@ export function modal(build, cancelValue, meta = {}) {
         return;
       }
       if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); done(cancelValue); return; }
+      if (moveButton(box, ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); return; } // (Tab, arrows)
       ev.stopImmediatePropagation(); // the panels' keys are not for it while a dialog is open
     };
     window.addEventListener('keydown', key, true);

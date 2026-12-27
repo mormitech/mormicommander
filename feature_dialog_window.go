@@ -528,19 +528,7 @@ func (dw *DialogWindows) closing(v *dialogWin) {
 		}
 	}
 	req, owner, byPage, shown := v.req, v.owner, v.byPage, v.shown
-	placed, size := v.placed, v.size
-	var next *dialogWin
-	if owner != nil {
-		next = dw.topOf(owner.Name())
-	}
-	if req != nil && req.Modeless && v.parent != nil {
-		// (a dialog opened from the modeless Find files window gives the focus back to that window; the modeless
-		// window itself gives it to its owner, which hands it on to a modal dialog of its own if it has one)
-		next = nil
-		if p := dw.wins[v.parent.Name()]; p != nil && p.req != nil {
-			next = p
-		}
-	}
+	placed, size, parent := v.placed, v.size, v.parent
 	dw.mu.Unlock()
 	if req == nil {
 		return
@@ -554,12 +542,36 @@ func (dw *DialogWindows) closing(v *dialogWin) {
 	}
 	go func() { // (after the window has gone, so the focus does not come back to it)
 		time.Sleep(10 * time.Millisecond)
+		// (looked up now, not when it closed: the next question may have come up meanwhile, or the dialog below may
+		// have closed too, and focusing its hidden window would bring it back empty)
+		dw.mu.Lock()
+		next := dw.focusAfter(req, owner, parent)
+		shown := next != nil && next.shown
+		dw.mu.Unlock()
 		if next != nil {
-			next.w.Focus()
+			if shown { // (one still being drawn takes the focus when it is shown)
+				next.w.Focus()
+			}
 		} else if owner != nil && !dw.app.isQuitting() {
 			owner.Focus()
 		}
 	}()
+}
+
+// focusAfter is the dialog window that gets the focus once a dialog has closed, or nil for the owner. dw.mu is held.
+func (dw *DialogWindows) focusAfter(req *DialogOpenRequest, owner, parent *application.WebviewWindow) *dialogWin {
+	if req.Modeless && parent != nil {
+		// (a dialog opened from the modeless Find files window gives the focus back to that window; the modeless
+		// window itself gives it to its owner, which hands it on to a modal dialog of its own if it has one)
+		if p := dw.wins[parent.Name()]; p != nil && p.req != nil {
+			return p
+		}
+		return nil
+	}
+	if owner == nil {
+		return nil
+	}
+	return dw.topOf(owner.Name())
 }
 
 // recycle makes a dialog window that has just closed its dialog a spare again, instead of letting it be destroyed: it
@@ -605,6 +617,18 @@ func (dw *DialogWindows) show(v *dialogWin, gen int) {
 	dlgDebug("shown %s visible=%v", v.name, v.w.IsVisible())
 	if !showOwned(v.w, parent) { // (macOS: showing made it the key window already)
 		v.w.Focus()
+	}
+	// A dialog that was drawn slower than one opened after it (a progress box under a question) must not keep the
+	// keyboard it just took.
+	dw.mu.Lock()
+	var top *dialogWin
+	if v.req != nil && !v.req.Modeless && v.gen == cur {
+		top = dw.topOf(v.ownerName)
+	}
+	above := top != nil && top != v && top.shown
+	dw.mu.Unlock()
+	if above {
+		top.w.Focus()
 	}
 	go dw.watch(v, time.Now(), cur)
 }

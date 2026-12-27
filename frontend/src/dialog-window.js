@@ -96,6 +96,8 @@ async function render(req) {
   // shown: two frames later it is on the screen, painted
   await frame();
   await frame();
+  // (a window that was hidden until now may have dropped the focus of its page: without it no key has a target)
+  if (cur && f?.isConnected && (!document.activeElement || document.activeElement === document.body)) { cur.echoFocus = f; f.focus(); }
   const ts = now();
   go.DialogWindows.Shown(Math.round((ts - cur.t0) * 10) / 10).catch(() => {});
   send({ t: 'shown', ts, painted, showed, got: cur.got, sent: p.sent || cur.t0, built: cur.built });

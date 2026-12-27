@@ -610,6 +610,17 @@ function globalsIdle() {
   envMo.disconnect();
 }
 
+// Windows are opened one after another, in the order of their dialogs: two calls to Go at the same moment (a job's
+// progress box and its question) could arrive the other way round, and the box would then lie over the question and
+// have the keyboard.
+let opening = null;
+function openWindow(req) {
+  const p = opening ? opening.then(() => go.DialogWindows.Open(req)) : go.DialogWindows.Open(req);
+  const settled = p.then(() => {}, () => {}).then(() => { if (opening === settled) opening = null; });
+  opening = settled;
+  return p;
+}
+
 // mirrorDialog shows the dialog of a modal() entry in a window. back is its (dimmed) backdrop in this page and box the
 // dialog; t0 when modal() was called. onFail runs when no window can be had (the dialog then stays in the page).
 export function mirrorDialog(entry, back, box, t0, onFail) {
@@ -631,7 +642,7 @@ export function mirrorDialog(entry, back, box, t0, onFail) {
   const bg = getComputedStyle(box).backgroundColor;
   const payload = { tree, focus, sel: focus ? selOf(ae) : null, env: env(), t0, sent: now() };
   const detached = entry.detached ? { modeless: true, over: entry.over || '' } : {}; // (dialogs.js: a modeless dialog)
-  go.DialogWindows.Open({ kind: entry.meta.kind || '', title: s.title, w: size.w, h: size.h, resizable: isBigDialog(size.w, size.h), bg, payload, ...detached }).then((r) => {
+  openWindow({ kind: entry.meta.kind || '', title: s.title, w: size.w, h: size.h, resizable: isBigDialog(size.w, size.h), bg, payload, ...detached }).then((r) => {
     if (s.closed) { if (r?.name) go.DialogWindows.Close(r.name).catch(() => {}); return; }
     s.name = r.name;
     sessions.set(r.name, s);

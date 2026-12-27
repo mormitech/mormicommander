@@ -68,7 +68,8 @@ const EXTRA = ['OK', 'Cancel', 'Yes', 'No', 'Delete', 'Wipe', 'Delete permanentl
   'Copy extended attributes and resource forks', 'Copy extended attributes', 'Copy links as links (off: copy what they point to)',
   'Big file mode (large buffer, no system cache)', 'Don\'t stop on files that can\'t be read (list them at the end)',
   'Move files that are overwritten to the trash', 'The old file or link goes to the trash before the new one takes its place (local folders)',
-  'Overwrite', 'Skip', 'Rename', 'Retry', 'Close', 'Apply', 'New folder', 'Show in Finder', 'Show in Explorer', 'Open in the file manager'];
+  'Overwrite', 'Skip', 'Rename', 'Retry', 'Close', 'Apply', 'New folder', 'Show in Finder', 'Show in Explorer', 'Open in the file manager',
+  'Only in the cloud: opening it downloads it', 'Syncing', 'Only on this computer: not in the cloud', 'On this computer and in the cloud', 'Could not be synced'];
 
 // The texts of the Options dialog's own pages, notes and lists (options.js), which reach t() through a variable.
 let optionsMod;

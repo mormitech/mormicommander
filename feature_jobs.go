@@ -69,6 +69,9 @@ func (j *Jobs) Start(r fileops.Request) (int, error) {
 	if r.Kind == fileops.Copy || r.Kind == fileops.Move {
 		go func() { copyJobComments(r, j.q.Wait(id)) }()
 	}
+	if asksOutside(r) { // (Finder's and OneDrive's own questions get the keyboard: feature_sysdialogs.go)
+		deleteDialogs.during(j.app, func() { j.q.Wait(id) })
+	}
 	return id, nil
 }
 

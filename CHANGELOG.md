@@ -6,6 +6,25 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.32.1 – 2026-12-27
+
+### Added
+- Cloud state icons: in a folder that OneDrive, Google Drive, iCloud Drive or another service keeps in sync, a small cloud
+  after each name shows whether the file is only in the cloud (plain cloud), syncing (arrows), only on this computer
+  (struck through), synced (tick) or could not be synced (exclamation mark); the tooltip says it in words. On macOS this
+  works for every service that uses the system's File Provider, on Windows for OneDrive and others that use Cloud Files.
+  Nothing is downloaded and no server is asked. Options > Display > "Show the cloud state of files in synced folders"
+  turns it off; it replaces "Mark online-only cloud files", which was off by default.
+- Questions with only buttons: Tab, Shift+Tab and the arrow keys go from button to button. On a Mac, Tab skipped the
+  buttons unless "Keyboard navigation" was on in System Settings.
+
+### Fixed
+- Delete: the keyboard follows the questions. When Finder or the sync service (OneDrive, Google Drive …) asks something
+  of its own during a delete on macOS, its alert gets the focus, and mormiCommander takes it back after the last one,
+  unless you went to another app meanwhile.
+- Dialog windows: a question that comes up together with the progress box, or right after another question, keeps the
+  focus, and the panel has it again after the last answer.
+
 ## 0.32.0 – 2026-12-26
 
 Release of 0.31.1: the Network panel asks for a sign-in when a share refuses you, opened shares no longer add buttons to

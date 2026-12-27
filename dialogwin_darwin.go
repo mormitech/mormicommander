@@ -123,6 +123,17 @@ static void dlgWake(void *w) {
 	[win setFrame:f display:YES animate:NO];
 }
 
+// dlgKeys gives the keyboard to the window's page: the window is the key window, and the web view (not the window
+// itself) gets the keys, also in a window that was hidden and is used again.
+static void dlgKeys(void *w) {
+	if (!w) return;
+	NSWindow *win = (__bridge NSWindow *)w;
+	NSView *wv = dlgWebView([win contentView]);
+	NSResponder *r = [win firstResponder];
+	if (wv && !([r isKindOfClass:[NSView class]] && [(NSView *)r isDescendantOf:wv])) [win makeFirstResponder:wv];
+	if (![win isKeyWindow]) [win makeKeyWindow];
+}
+
 static void dlgDetach(void *child) {
 	if (!child) return;
 	NSWindow *c = (__bridge NSWindow *)child;
@@ -170,6 +181,7 @@ func showOwned(win, parent *application.WebviewWindow) bool {
 	if parent != nil {
 		application.InvokeSync(func() { C.dlgAttach(parent.NativeWindow(), win.NativeWindow()) })
 	}
+	application.InvokeSync(func() { C.dlgKeys(win.NativeWindow()) })
 	return true
 }
 

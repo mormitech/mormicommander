@@ -112,8 +112,8 @@ type DisplayPage struct {
 	HoverHighlight     bool   `ini:"Configuration:HoverHighlight" def:"0" label:"Highlight the row under the mouse"`
 	ThousandsSeparator bool   `ini:"Configuration:ThousandsSeparator" def:"1" label:"Thousands separator in sizes"`
 	LongNames          bool   `ini:"Configuration:UseLongNames" def:"1" label:"Show long names"`
-	// CloudMark (#30): a cloud mark after the names of online-only iCloud Drive / OneDrive files. Off by default.
-	CloudMark bool `ini:"Configuration:CloudMark" def:"0" label:"Mark online-only cloud files (iCloud Drive, OneDrive) after their names"`
+	// CloudMark (#30): an icon with the cloud state after the names of files in a synced folder.
+	CloudMark bool `ini:"Configuration:CloudMark" def:"1" label:"Show the cloud state of files in synced folders (OneDrive, Google Drive, iCloud Drive)"`
 }
 
 // IconsPage: file icons (F-415).

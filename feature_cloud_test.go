@@ -35,11 +35,11 @@ func TestCloudFieldAndOptionDefaults(t *testing.T) {
 	if v := f.Get(&lst.Item{Name: "a"}, "", nil); v.Text != "" {
 		t.Errorf("downloaded file: %+v", v)
 	}
-	// both options are off by default, so nothing changes until the user asks
-	for _, name := range []string{"Display.CloudMark", "Operation.CloudNoDownload"} {
+	// the cloud state icons are on by default; leaving online-only files unread waits until the user asks
+	for name, def := range map[string]string{"Display.CloudMark": "1", "Operation.CloudNoDownload": "0"} {
 		s, ok := config.LookupSetting(name)
-		if !ok || s.Default != "0" {
-			t.Errorf("%s: missing or not off by default (%+v)", name, s)
+		if !ok || s.Default != def {
+			t.Errorf("%s: missing or not %s by default (%+v)", name, def, s)
 		}
 	}
 	if lst.SkipCloudContent == nil {
@@ -52,5 +52,16 @@ func TestCloudFlagReachesColumnItems(t *testing.T) {
 	it := viewsItemFromEntry("/x", vfs.Entry{Name: "a.txt", Flags: vfs.FlagCloud}, 0)
 	if it.Attr&lst.AttrCloud == 0 {
 		t.Error("vfs.FlagCloud was not carried into the column item")
+	}
+}
+
+// An ordinary folder is not synced, and neither a relative path nor a server's is looked up.
+func TestCloudStatesOutsideSyncedFolders(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "a"), []byte("x"), 0o644)
+	for _, d := range []string{dir, "", "relative", "sftp://host/x"} {
+		if r := (&Cloud{}).States(d, []string{"a"}); r.In || r.Late || len(r.States) != 0 {
+			t.Errorf("%q: %+v", d, r)
+		}
 	}
 }
