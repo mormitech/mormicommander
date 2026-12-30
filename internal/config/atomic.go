@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/robust"
 )
 
@@ -34,7 +35,7 @@ func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
 		return err
 	}
 	if st, err := os.Stat(path); err == nil {
-		if !st.Mode().IsRegular() {
+		if !plainfile.Is(st) {
 			return fmt.Errorf("config: %s is not a regular file", path)
 		}
 		perm = st.Mode().Perm()

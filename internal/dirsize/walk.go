@@ -18,6 +18,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"mormicommander/internal/plainfile"
 )
 
 // fileID identifies the data of a file independent of its name: device (or volume serial) plus inode (or file index).
@@ -89,7 +91,7 @@ func (w *walker) run(path string) Result {
 	}
 	w.env = newStatEnv(path, w.opts.Quick)
 	if !fi.IsDir() {
-		if fi.Mode().IsRegular() {
+		if plainfile.Is(fi) {
 			w.file(path, fi, true) // the root was found with Stat, so a link is followed to its target
 		} else {
 			w.c.others.Add(1)
@@ -199,6 +201,12 @@ func (w *walker) readDir(path string) ([]string, bool) {
 func (w *walker) entry(parent string, e fs.DirEntry) (string, bool) {
 	p := filepath.Join(parent, e.Name())
 	t := e.Type()
+	if t == fs.ModeIrregular { // on Windows a junction, or a file OneDrive manages, which counts as the file it is
+		if fi, err := e.Info(); err == nil && plainfile.Is(fi) {
+			w.file(p, fi, false)
+			return "", false
+		}
+	}
 	switch {
 	case t.IsDir():
 		var fi fs.FileInfo
@@ -226,7 +234,7 @@ func (w *walker) entry(parent string, e fs.DirEntry) (string, bool) {
 		switch {
 		case fi.IsDir():
 			return w.enterDir(p, fi, true)
-		case fi.Mode().IsRegular():
+		case plainfile.Is(fi):
 			w.file(p, fi, true)
 		default:
 			w.c.others.Add(1)
@@ -237,7 +245,7 @@ func (w *walker) entry(parent string, e fs.DirEntry) (string, bool) {
 			w.fail(p, err, false)
 			return "", false
 		}
-		if !fi.Mode().IsRegular() { // changed type between ReadDir and Lstat
+		if !plainfile.Is(fi) { // changed type between ReadDir and Lstat
 			w.c.others.Add(1)
 			return "", false
 		}

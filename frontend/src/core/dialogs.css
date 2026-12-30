@@ -13,6 +13,10 @@
 .mc-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .mc-btns button { padding: 5px 14px; }
 .mc-btns .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+/* The filled button is the one Enter presses: with the focus on another button (arrow keys, Tab) the fill goes there. */
+.mc-box:has(.mc-btns button:focus) .mc-btns .primary:not(:focus) { background: var(--bg); border-color: var(--line); color: var(--text); }
+.mc-box .mc-btns button:focus { background: var(--accent); border-color: var(--accent); color: var(--accent-text); outline: 2px solid var(--accent); outline-offset: 1px; }
+.mc-box .mc-btns button.danger:focus { background: var(--danger); border-color: var(--danger); color: #fff; outline-color: var(--danger); }
 .mc-btns .danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .mc-close { position: absolute; right: 8px; top: 6px; border: 0; background: transparent; font-size: 20px; line-height: 1; padding: 2px 8px; color: var(--muted); }
 .mc-progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 6px 0 10px; }

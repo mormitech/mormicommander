@@ -22,6 +22,7 @@ import (
 	"unicode/utf16"
 
 	"mormicommander/internal/imgconv"
+	"mormicommander/internal/plainfile"
 )
 
 // Keys under which media facts are cached in Item.Extra.
@@ -59,12 +60,12 @@ func openRegular(it *Item) (*os.File, bool) {
 		return nil, false
 	}
 	m := it.Mode
-	if m&os.ModeSymlink == 0 && !m.IsRegular() {
+	if m&(os.ModeSymlink|os.ModeIrregular) == 0 && !m.IsRegular() {
 		return nil, false
 	}
 	p := itemPath(it)
-	if m&os.ModeSymlink != 0 {
-		if fi, err := os.Stat(p); err != nil || !fi.Mode().IsRegular() {
+	if m&(os.ModeSymlink|os.ModeIrregular) != 0 {
+		if fi, err := os.Stat(p); err != nil || !plainfile.Is(fi) {
 			return nil, false
 		}
 	}
@@ -72,7 +73,7 @@ func openRegular(it *Item) (*os.File, bool) {
 	if err != nil {
 		return nil, false
 	}
-	if fi, err := f.Stat(); err != nil || !fi.Mode().IsRegular() {
+	if fi, err := f.Stat(); err != nil || !plainfile.Is(fi) {
 		f.Close()
 		return nil, false
 	}

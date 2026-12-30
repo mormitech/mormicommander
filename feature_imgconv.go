@@ -14,6 +14,7 @@ import (
 	"os"
 
 	"mormicommander/internal/imgconv"
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/thumbs"
 )
 
@@ -56,7 +57,7 @@ func (l *Lister) Decoded(id int) (ListerDecoded, error) {
 	if err != nil {
 		return ListerDecoded{}, err
 	}
-	if fi, err := os.Stat(s.path); err != nil || !fi.Mode().IsRegular() {
+	if fi, err := os.Stat(s.path); err != nil || !plainfile.Is(fi) {
 		return ListerDecoded{Error: "This picture can't be converted."}, nil
 	}
 	o := imgconvOptions()

@@ -19,6 +19,7 @@ import (
 	"mormicommander/internal/archive"
 	"mormicommander/internal/archive/arcapi"
 	"mormicommander/internal/archive/sevenrar"
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/vfs"
 )
 
@@ -31,7 +32,7 @@ func vfsPathKind(r *vfs.Router, p string) string {
 	k := r.Kind(p)
 	if k == vfs.KindLocal {
 		_, c := r.Resolve(p)
-		if fi, err := os.Stat(c); err == nil && fi.Mode().IsRegular() {
+		if fi, err := os.Stat(c); err == nil && plainfile.Is(fi) {
 			return "archive"
 		}
 		return "local"
@@ -172,7 +173,7 @@ func (f *FS) IsArchiveFile(path string) bool {
 		return f.router.Archives.IsArchive(filepath.Base(path))
 	}
 	fi, err := os.Stat(path)
-	if err != nil || !fi.Mode().IsRegular() {
+	if err != nil || !plainfile.Is(fi) {
 		return false
 	}
 	return vfsEngineOf(path) != ""

@@ -10,8 +10,8 @@ package main
 // HTML drop would (frontend/src/features/system-dnd.js), with the modifier keys read from SystemDrag.Modifiers.
 //
 // Each system has its own native drag (feature_system_dragout_darwin.go, _windows.go, _linux.go). Where there is none
-// (a build without GTK through cgo) Supported answers false and the page keeps the HTML drag. Files inside archives and on servers are copied to a temporary folder first and the copies are
-// dragged (StartFrom, feature_system_dragout_vfs.go).
+// (a build without GTK through cgo) Supported answers false and the page keeps the HTML drag. Files inside archives and on servers
+// have no path other programs could read: the page drags those itself, inside the window (system-dnd.js startInside).
 
 import (
 	"errors"

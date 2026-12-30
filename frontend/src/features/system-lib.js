@@ -99,6 +99,38 @@ export function focusIn(app, dest, names) {
   for (const p of app.panels) if (p.path === dest) p.focusName(names[0]);
 }
 
+// placeOf says what a transfer of paths into dest needs: 'server' (one end is on a server), 'archive' (one end is inside
+// an archive) or 'local'.
+async function placeOf(app, paths, dest) {
+  if ([dest, ...paths].some((p) => app.isRemote?.(p))) return 'server';
+  for (const p of [dest, dirName(paths[0])]) {
+    if ((await Promise.resolve(go.FS.PathInfo(p)).catch(() => null))?.kind === 'archive') return 'archive';
+  }
+  return 'local';
+}
+
+// specialTransfer copies or moves paths into dest when one of them is inside an archive or on a server, with the jobs F5
+// uses (features/fileops.js copyOrMove). Resolves with whether it was done, or null when both are ordinary folders.
+async function specialTransfer(app, op, paths, dest) {
+  const place = await placeOf(app, paths, dest);
+  if (place === 'local') return null;
+  const no = (msg) => { app.flash(msg, 'err'); return false; };
+  try {
+    const info = await go.FS.PathInfo(dest);
+    if (info?.readOnly) return no(tText(info.readOnlyWhy || 'Nothing can be written in this folder.'));
+    const end = /[\\/]$/.test(dest) ? '' : /^[a-z]:|^\\\\/i.test(dest) && !dest.includes('://') ? '\\' : '/'; // (a folder, not a new name)
+    const t = await go.Jobs.ParseTarget(dest + end, paths.length, dirName(paths[0]));
+    if (!t.dirExists) return no(tm('The folder {name} is not there.', { name: dest }));
+    const title = op === 'move' ? 'Moving' : 'Copying';
+    const req = { kind: op, sources: paths, target: t.dir, rename: '', overwrite: '' };
+    const r = place === 'server' && app.netJob ? await app.netJob(req, { title }) : await runJob(req, { title });
+    if (r?.state === 'failed') logError(`${title} to ${t.dir} had errors.`, r.errors || []);
+    if (r?.state !== 'done') return false;
+    focusIn(app, dest, paths.map(baseName));
+    return true;
+  } catch (e) { return no(errText(e)); }
+}
+
 // transferFiles copies, moves or links paths into dest, asking first when confirm is set (a drop).
 export async function transferFiles(app, op, paths, dest, { confirm = false } = {}) {
   if (!paths.length) return false;
@@ -106,6 +138,10 @@ export async function transferFiles(app, op, paths, dest, { confirm = false } = 
     const a = await askDrop(app, op, paths, dest);
     if (!a) return false;
     ({ op, dest } = a);
+  }
+  if (op === 'link' && (await placeOf(app, paths, dest)) !== 'local') {
+    app.flash(tText('Links can only be made between folders on this computer, not in archives or on servers.'), 'err');
+    return false;
   }
   if (op === 'link') {
     const errs = await go.SystemFiles.CreateLinks(paths, dest);
@@ -115,6 +151,8 @@ export async function transferFiles(app, op, paths, dest, { confirm = false } = 
     focusIn(app, dest, paths.map(baseName));
     return true;
   }
+  const special = await specialTransfer(app, op, paths, dest);
+  if (special !== null) return special;
   let t;
   try { t = await go.SystemClip.PlanTransfer(paths, op === 'move', dest); } catch (e) { app.flash(errText(e), 'err'); return false; }
   const names = await runTransfer(app, t);

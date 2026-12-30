@@ -29,6 +29,7 @@ import (
 	"time"
 
 	archive "mormicommander/internal/archive/arcapi"
+	"mormicommander/internal/plainfile"
 )
 
 // extractor holds the state of one Extract call.
@@ -534,7 +535,7 @@ func (x *extractor) makeHardlink(rel string, e archive.Entry, h *tar.Header) err
 	// second pass instead.
 	trel, ok := x.target(target, false)
 	if ok && x.written[trel] == target && trel != rel {
-		if fi, err := x.root.Lstat(local(trel)); err == nil && fi.Mode().IsRegular() {
+		if fi, err := x.root.Lstat(local(trel)); err == nil && plainfile.Is(fi) {
 			return x.linkOrCopy(trel, rel, e, fi)
 		}
 	}

@@ -25,6 +25,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"mormicommander/internal/plainfile"
 )
 
 // SourceFile is one file, folder or link to be written into an archive.
@@ -176,7 +178,7 @@ func (c *collector) addFile(i int, local, dest string, fi fs.FileInfo, followed,
 		}
 		return
 	}
-	if !fi.Mode().IsRegular() {
+	if !plainfile.Is(fi) {
 		return // devices, sockets and pipes are never packed
 	}
 	sf.Open = func() (io.ReadCloser, error) { return os.Open(local) }
@@ -289,7 +291,7 @@ func RemoveSources(files []SourceFile) ([]string, error) {
 			if err != nil {
 				continue // already gone
 			}
-			if fi.Mode().IsRegular() && (fi.Size() != f.Size || !fi.ModTime().Equal(f.ModTime)) {
+			if plainfile.Is(fi) && (fi.Size() != f.Size || !fi.ModTime().Equal(f.ModTime)) {
 				changed = append(changed, f.LocalPath)
 				continue
 			}

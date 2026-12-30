@@ -21,6 +21,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"mormicommander/internal/plainfile"
 )
 
 // vfs7zItem is one entry to pack: the name given to 7-Zip in the list file and the name it is stored under.
@@ -273,7 +275,7 @@ func vfs7zRemovePacked(sources []string, plan vfs7zPlan, noPaths, noRecurse bool
 		if !ok || e.Folder {
 			return false
 		}
-		if fi.Mode().IsRegular() {
+		if plainfile.Is(fi) {
 			return e.Size == fi.Size()
 		}
 		return true // a link: 7-Zip stores the link or its target, either way it is in the archive

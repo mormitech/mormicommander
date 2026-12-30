@@ -19,6 +19,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"mormicommander/internal/plainfile"
 )
 
 // Inspect describes path without following it first.
@@ -61,7 +63,7 @@ func Inspect(path string) (*Info, error) {
 		}
 		return info, nil
 	}
-	if !fi.Mode().IsRegular() {
+	if !plainfile.Is(fi) {
 		return info, nil
 	}
 	info.HardLinks = linkCount(abs, fi)

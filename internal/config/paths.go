@@ -15,6 +15,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"mormicommander/internal/plainfile"
 )
 
 // File and folder names.
@@ -99,7 +101,7 @@ func resolveOverride(p, name string) (string, error) {
 // may write and whose folder accepts the temporary file of an atomic save.
 func isWritableFile(path string) bool {
 	st, err := os.Stat(path)
-	if err != nil || !st.Mode().IsRegular() {
+	if err != nil || !plainfile.Is(st) {
 		return false
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)

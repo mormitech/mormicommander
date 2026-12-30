@@ -17,6 +17,8 @@ import (
 	"os"
 	"path"
 	"strings"
+
+	"mormicommander/internal/plainfile"
 )
 
 // TransferOptions tune Download and Upload.
@@ -293,7 +295,7 @@ func (c *Client) Download(ctx context.Context, remote, local string, opt Transfe
 	var offset int64
 	flags := os.O_CREATE | os.O_WRONLY | os.O_TRUNC
 	if opt.Resume && t == 'I' {
-		if fi, err := os.Stat(local); err == nil && fi.Mode().IsRegular() && fi.Size() > 0 {
+		if fi, err := os.Stat(local); err == nil && plainfile.Is(fi) && fi.Size() > 0 {
 			if total >= 0 && fi.Size() > total {
 				// A larger local file cannot be a partial copy of the
 				// remote one; it is stale or different. Leave it alone

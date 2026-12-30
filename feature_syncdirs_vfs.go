@@ -41,6 +41,7 @@ import (
 	"sync"
 	"time"
 
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/syncdirs"
 	"mormicommander/internal/vfs"
 )
@@ -101,7 +102,7 @@ func (s *SyncDirs) syncOpenSide(side, raw string) (*syncSide, error) {
 			return &syncSide{path: p, raw: raw, fs: syncdirs.DirFS(p), info: SyncSideInfo{Kind: "local", Trash: true, Times: true}}, nil
 		}
 		// Not a folder on the disk: it may be an archive file, or a folder inside one (/backup/2024.zip/docs).
-		inArchive := r != nil && ((err == nil && fi.Mode().IsRegular() && (r.Archives.IsArchive(filepath.Base(p)) || vfsEngineOf(p) != "")) ||
+		inArchive := r != nil && ((err == nil && plainfile.Is(fi) && (r.Archives.IsArchive(filepath.Base(p)) || vfsEngineOf(p) != "")) ||
 			(err != nil && r.Kind(p) == vfs.KindArchive))
 		if !inArchive {
 			if err == nil {

@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/remotefs"
 )
 
@@ -181,10 +182,13 @@ func (c *Client) UploadTree(ctx context.Context, localDir, remoteDir string, opt
 				return err
 			}
 			res.Dirs++
-		case d.Type().IsRegular():
+		case d.Type().IsRegular(), d.Type() == fs.ModeIrregular: // (irregular: on Windows also a file OneDrive manages)
 			fi, err := d.Info()
 			if err != nil {
 				return err
+			}
+			if !plainfile.Is(fi) {
+				return nil
 			}
 			if opt.OnFile != nil && !opt.OnFile(lp, rp, fi.Size()) {
 				return nil

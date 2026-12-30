@@ -13,6 +13,7 @@ import (
 	"strings"
 	"syscall"
 
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/robust"
 )
 
@@ -40,7 +41,7 @@ func truncate(p string, size int64) error         { return os.Truncate(lp(p), si
 func sameFile(a, b fs.FileInfo) bool              { return a != nil && b != nil && os.SameFile(a, b) }
 func isNotExist(err error) bool                   { return errors.Is(err, fs.ErrNotExist) }
 func isPerm(err error) bool                       { return errors.Is(err, fs.ErrPermission) }
-func readOnly(fi fs.FileInfo) bool                { return fi.Mode().IsRegular() && fi.Mode().Perm()&0o200 == 0 }
+func readOnly(fi fs.FileInfo) bool                { return plainfile.Is(fi) && fi.Mode().Perm()&0o200 == 0 }
 func isLink(fi fs.FileInfo) bool                  { return fi.Mode()&fs.ModeSymlink != 0 }
 func makeWritable(p string, fi fs.FileInfo) error { return chmod(p, fi.Mode().Perm()|0o200) }
 

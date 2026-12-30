@@ -193,7 +193,6 @@ static int mcStartFileDrag(void *w, char **paths, int n, const char *text) {
 static int mcMaskShift(unsigned int m) { return (m & GDK_SHIFT_MASK) != 0; }
 static int mcMaskCtrl(unsigned int m) { return (m & GDK_CONTROL_MASK) != 0; }
 static int mcMaskSuper(unsigned int m) { return (m & GDK_SUPER_MASK) != 0; }
-static int mcMaskButton(unsigned int m) { return (m & GDK_BUTTON1_MASK) != 0; }
 static int mcMaskAlt(unsigned int m) {
 #if GTK_MAJOR_VERSION >= 4
 	return (m & GDK_ALT_MASK) != 0;
@@ -247,9 +246,6 @@ func pointerMask() C.uint {
 	}
 	return application.InvokeSyncWithResult(func() C.uint { return C.mcPointerMask(w.NativeWindow()) })
 }
-
-// mouseButtonDown: the left mouse button is held now (not to be called on GTK's own thread).
-func mouseButtonDown() bool { return C.mcMaskButton(pointerMask()) != 0 }
 
 // heldModifiers reads the modifier keys held now.
 func heldModifiers() DragModifiers {

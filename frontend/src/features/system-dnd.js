@@ -14,9 +14,10 @@
 //
 // On macOS, Windows and Linux (board issue #108) a drag from a local panel is
 // handed to the system instead, so Finder, Explorer and other apps get real files (system-dragout.js, SystemDrag in Go); its drop
-// back inside the window arrives as a file drop and is treated like an HTML drop of our own. A drag inside an archive or
-// on a server first copies its files to a temporary folder while the mouse button stays down ("Preparing…"), then the
-// copies are dragged (SystemDrag.StartFrom; up to 200 MB, larger drags stay HTML drags). While a native drag of ours is
+// back inside the window arrives as a file drop and is treated like an HTML drop of our own. Files inside an archive or on
+// a server are dragged by the page itself (startInside): nothing is unpacked or downloaded until the button is let go
+// over a target, and then they are copied straight there, as F5 does. That drag stays in this window, as other programs
+// can only take files that exist on the disk. While a native drag of ours is
 // over the window, panels, folders and tabs light up as for an HTML drag: from the page's dragover events on Windows,
 // from Wails' drag-over calls on macOS and Linux (whose window takes native drags before the page sees them).
 //
@@ -28,10 +29,10 @@ import { go, errText, on, onFileDrop } from '../core/go.js';
 import { plural } from '../core/format.js';
 import { app as theApp } from '../core/app.js';
 import { isLocal, quoteArg, transferFiles } from './system-lib.js';
-import { dragPlan, nativeHoverEl, ownNativeDrop, prepText, VFS_DRAG_LIMIT } from './system-dragout.js';
+import { dragPlan, nativeHoverEl, ownNativeDrop } from './system-dragout.js';
 import { showList } from '../core/popup.js';
 import { Panel } from '../core/panel.js';
-import { tm, tn } from '../core/i18n.js';
+import { tm, tn, tText } from '../core/i18n.js';
 
 const MIME = 'application/x-mormicommander';
 let drag = null;        // {from: panel, paths, native?}: the drag that started in a panel
@@ -83,7 +84,7 @@ const within = (p, dir) => p === dir || p.startsWith(dir.endsWith('/') || dir.en
 function allowed(d, t) {
   if (!t) return false;
   if (t.kind === 'cmdline') return true;
-  if (!isLocal(t.path)) return false;
+  if (!isLocal(t.path) && !theApp.isRemote?.(t.path)) return false; // (the drive list, search results, the network list)
   if (t.kind === 'program') return !d.paths.includes(t.path);
   if (d.from && t.path === d.from.path) return false;
   return !d.paths.some((s) => within(t.path, s));
@@ -185,9 +186,8 @@ export function init(app) {
       // "dragToOtherApp" (Options > Drag & drop > Allow dragging to other programs, on by default) off: the drag
       // carries only our own data, so it can be dropped inside the window but other programs get nothing from it
       const outside = app.setting('dragToOtherApp', true) !== false;
-      const plan = outside ? dragPlan({ supported: nativeOK, kind: p.vfs?.kind, entries: list }) : 'html';
-      if (plan === 'copy') { ev.preventDefault(); startNativeCopy(app, p, paths); return; }
-      if (plan === 'big') app.flash(tm('Too big to drag to other programs as real files (over {n} MB). Copy with F5 instead.', { n: VFS_DRAG_LIMIT >> 20 }));
+      const plan = dragPlan({ supported: outside && nativeOK, kind: app.isRemote?.(p.path) ? 'other' : p.vfs?.kind });
+      if (plan === 'inside') { ev.preventDefault(); startInside(app, p, paths, dragLabel(list), ev); return; }
       if (!isLocal(p.path)) { ev.preventDefault(); return; }
       if (plan === 'native') { ev.preventDefault(); startNative(app, p, paths); return; }
       drag = { from: p, paths };
@@ -196,7 +196,7 @@ export function init(app) {
       for (const [type, data] of Object.entries(htmlDragData(p.side, paths, outside))) dt.setData(type, data);
       const img = document.createElement('div');
       img.className = 'mc-system-dragimg';
-      img.textContent = list.length === 1 ? list[0].name : plural(list.length, 'file');
+      img.textContent = dragLabel(list);
       document.body.append(img);
       dt.setDragImage(img, -12, -8);
       setTimeout(() => img.remove(), 0);
@@ -209,9 +209,9 @@ export function init(app) {
     const ours = !!drag && types.includes(MIME);
     if (!ours && !types.includes('Files')) return;
     const t = targetAt(app, ev.target);
-    if (drag?.native && !drag.preparing && !ours) {
+    if (drag?.native && !ours) {
       // our own native drag over the window (Windows: WebView2 passes it on as a drag of files)
-      const el = nativeHoverEl(realDrag(drag), t, allowed);
+      const el = nativeHoverEl(drag, t, allowed);
       if (!el) { ev.dataTransfer.dropEffect = 'none'; light(null); stopSpring(); return; }
       ev.preventDefault();
       ev.dataTransfer.dropEffect = 'copy'; // (the drag offers only a copy; the drop picks the operation from the keys)
@@ -240,15 +240,83 @@ export function init(app) {
     performDrop(app, d.paths, t, op, d.from);
   });
 
+  initInsideDrag(app);
   initRightDrag(app);
 
   // native drags (#108): whether the system can make them, and their end
   try { Promise.resolve(go.SystemDrag.Supported()).then((ok) => { nativeOK = ok === true; }, () => {}); } catch { /* no Go */ }
   on('native-drag-end', () => { if (drag?.native) finish(); });
-  on('native-drag-prep', (pr) => { if (drag?.preparing && !pr?.end) app.flash(prepText(pr)); });
 
   // files from Finder / Explorer / other apps, with their real paths (Wails, window.go EnableFileDrop)
   onFileDrop((x, y, paths) => fileDropAt(app, x, y, paths));
+}
+
+// ---- drags out of an archive or a server ----
+
+const dragLabel = (list) => (list.length === 1 ? list[0].name : plural(list.length, 'file'));
+
+// startInside begins the page's own drag of files inside an archive or on a server. The browser's drag was cancelled in
+// dragstart, so the pointer events go on: they move a label along and light up the target. Nothing is read or written
+// until the button comes up over a target; Esc, or letting go anywhere else, ends the drag with nothing done.
+let inside = null; // {from, paths, img}
+function startInside(app, p, paths, label, ev) {
+  endInside();
+  const img = document.createElement('div');
+  img.className = 'mc-system-dragimg mc-system-dragging';
+  img.textContent = label;
+  document.body.append(img);
+  inside = { from: p, paths, img };
+  drag = inside;
+  moveInside(app, ev);
+}
+
+function endInside() {
+  if (!inside) return;
+  inside.img.remove();
+  inside = null;
+  finish();
+}
+
+// insideTarget is where a drop at the event's point would go, or null. A program can't be given files that are not on
+// the disk, so over one the folder it is in is the target.
+function insideTarget(app, ev) {
+  const el = document.elementFromPoint(ev.clientX, ev.clientY);
+  let t = targetAt(app, el);
+  if (t?.kind === 'program') t = { kind: 'folder', panel: t.panel, path: t.panel.path, el: t.panel.$.list };
+  return { el, t: allowed(inside, t) ? t : null };
+}
+
+function moveInside(app, ev) {
+  const { el, t } = insideTarget(app, ev);
+  Object.assign(inside.img.style, { left: `${ev.clientX + 12}px`, top: `${ev.clientY + 8}px` });
+  inside.img.classList.toggle('no', !t);
+  light(t?.el || null);
+  if (t) hover(app, { target: el, clientX: ev.clientX, clientY: ev.clientY }, t);
+  else stopSpring();
+}
+
+function initInsideDrag(app) {
+  document.addEventListener('pointermove', (ev) => {
+    if (!inside) return;
+    if (!(ev.buttons & 1)) { endInside(); return; } // (let go where the page could not see it)
+    moveInside(app, ev);
+  });
+  document.addEventListener('pointerup', (ev) => {
+    if (!inside || ev.button !== 0) return;
+    const { from, paths } = inside;
+    const { el, t } = insideTarget(app, ev);
+    endInside();
+    if (t) performDrop(app, paths, t, opFor(ev, app.platform), from);
+    else if (!el) app.flash(tText('Files in an archive or on a server can only be dropped in this window. To use them in another program, copy them to a folder first.'));
+  });
+  document.addEventListener('pointercancel', endInside);
+  window.addEventListener('blur', endInside);
+  window.addEventListener('keydown', (ev) => {
+    if (!inside || ev.key !== 'Escape') return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    endInside();
+  }, true);
 }
 
 // ---- right-button drag (Options > Drag & drop > Right-drag shows a menu) ----
@@ -265,7 +333,7 @@ function initRightDrag(app) {
   const enabled = () => cfgOpt(app, 'DragDrop.RightDragMenu', '1') === '1' && cfgOpt(app, 'Operation.MouseMode', '1') !== '0';
   for (const p of app.panels) {
     p.$.rows.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 2 || !enabled() || !isLocal(p.path) || app.demo) return;
+      if (ev.button !== 2 || !enabled() || !(isLocal(p.path) || app.isRemote?.(p.path)) || app.demo) return;
       const row = ev.target.closest('.row');
       const e = row && p.entries[+row.dataset.i];
       if (!e || e.up) return;
@@ -333,28 +401,6 @@ function startNative(app, p, paths) {
     .catch((e) => { if (drag?.native) drag = null; app.flash(errText(e), 'err'); });
 }
 
-// startNativeCopy hands a drag inside an archive or on a server to the system (#108): Go copies the files to a
-// temporary folder while the button stays down, then drags the copies. When the button was let go first, nothing is
-// dragged and the page says so. d.src keeps the real paths: a drop back inside the window works on them, as the HTML
-// drag would; d.paths are the copies, which is what the system's drop carries.
-function startNativeCopy(app, p, src) {
-  hookWailsDrag(app);
-  const d = { from: p, paths: [], src, native: true, preparing: true };
-  drag = d;
-  Promise.resolve()
-    .then(() => go.SystemDrag.StartFrom(src))
-    .then((r) => {
-      if (drag !== d) return;
-      if (r?.status === 'started') { d.paths = r.paths || []; d.preparing = false; return; }
-      drag = null;
-      if (r?.status === 'released') app.flash('The mouse button was let go before the files were ready, so nothing was dragged. Keep it down until the drag begins.');
-    })
-    .catch((e) => { if (drag === d) drag = null; app.flash(errText(e), 'err'); });
-}
-
-// realDrag is a native drag with its real files (the archive or server paths of a drag of copies).
-const realDrag = (d) => (d?.src ? { ...d, paths: d.src } : d);
-
 // hookWailsDrag: on macOS and Linux Wails' window takes native file drags before the page sees them and only tells its runtime
 // where the pointer is (window._wails.handleDragOver / handleDragLeave). Those calls are passed on as they were and
 // also light up the target under the pointer while a native drag of ours is under way.
@@ -367,7 +413,7 @@ function hookWailsDrag(app) {
   const leave = w.handleDragLeave;
   w.handleDragOver = function (x, y, ...rest) {
     const r = over.call(this, x, y, ...rest);
-    if (drag?.native && !drag.preparing) nativeOver(app, x, y);
+    if (drag?.native) nativeOver(app, x, y);
     return r;
   };
   if (typeof leave === 'function') {
@@ -384,22 +430,20 @@ function hookWailsDrag(app) {
 function nativeOver(app, x, y) {
   const el = document.elementFromPoint(x, y);
   const t = targetAt(app, el);
-  const hl = nativeHoverEl(realDrag(drag), t, allowed);
+  const hl = nativeHoverEl(drag, t, allowed);
   light(hl);
   if (hl) hover(app, { target: el, clientX: x, clientY: y }, t);
   else stopSpring();
 }
 
 // dropNative does what dropping our own native drag on the element el does: as an HTML drop, with the operation from
-// the modifier keys held at the drop (asked of the system: the page sees no key events during a native drag). A drag
-// of copies (out of an archive or server) drops its real files, as the HTML drag would.
+// the modifier keys held at the drop (asked of the system: the page sees no key events during a native drag).
 async function dropNative(app, d, el) {
-  const real = realDrag(d);
   const t = targetAt(app, el);
-  if (!allowed(real, t)) return;
+  if (!allowed(d, t)) return;
   let mods = {};
   try { mods = (await go.SystemDrag.Modifiers()) || {}; } catch { /* plain copy */ }
-  performDrop(app, real.paths, t, opFor(mods, app.platform), real.from);
+  performDrop(app, d.paths, t, opFor(mods, app.platform), d.from);
 }
 
 // ---- control mode: drops without a mouse ----

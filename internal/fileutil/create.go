@@ -19,6 +19,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"mormicommander/internal/plainfile"
 )
 
 // LineFormat chooses line endings and path separators of a checksum file.
@@ -310,7 +312,7 @@ func collectItems(base string, paths []string, skip map[string]bool) ([]createIt
 				return nil
 			}
 			info, err := os.Stat(path) // follows links to files
-			if err != nil || !info.Mode().IsRegular() {
+			if err != nil || !plainfile.Is(info) {
 				return nil
 			}
 			add(path, info.Size())

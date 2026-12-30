@@ -27,6 +27,7 @@ import (
 	"mormicommander/internal/archive/sevenrar"
 	"mormicommander/internal/archive/tarfmt"
 	"mormicommander/internal/archive/ziparc"
+	"mormicommander/internal/plainfile"
 )
 
 // vfsEngineOf names the engine that reads a local file: "zip", "tar", "7z", "iso" or "" (not an archive). The content
@@ -390,7 +391,7 @@ func vfsPack(ctx context.Context, target string, sources []string, o vfsPackOpts
 		if len(sources) != 1 {
 			return fmt.Errorf("The %s packer packs one file only; choose ZIP or TAR for several files.", pk.Label)
 		}
-		if fi, err := os.Stat(sources[0]); err != nil || !fi.Mode().IsRegular() {
+		if fi, err := os.Stat(sources[0]); err != nil || !plainfile.Is(fi) {
 			return fmt.Errorf("The %s packer packs one file only, not a folder; choose ZIP or TAR.", pk.Label)
 		}
 	}

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"mormicommander/internal/fileops"
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/undo"
 	"mormicommander/internal/vfs"
 )
@@ -102,7 +103,7 @@ func fileopsArchiveTarget(r *vfs.Router, in string) bool {
 // fileopsIsArchiveFile says whether p is a local file a panel can open as an archive.
 func fileopsIsArchiveFile(r *vfs.Router, p string) bool {
 	fi, err := os.Stat(p)
-	return err == nil && fi.Mode().IsRegular() && (r.Archives.IsArchive(filepath.Base(p)) || vfsEngineOf(p) != "")
+	return err == nil && plainfile.Is(fi) && (r.Archives.IsArchive(filepath.Base(p)) || vfsEngineOf(p) != "")
 }
 
 // fileopsParseVFS reads a copy/move target on a server or in an archive with TC's rules (see fileops.ParseTarget).

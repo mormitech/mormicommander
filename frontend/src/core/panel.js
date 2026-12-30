@@ -631,10 +631,14 @@ export class Panel {
     // (it is also lit inside a share the Network panel opened, which has no button of its own: core/drivemerge.js)
     const inNet = /^(network|smb|nfs|afp):\/\//i.test(currentPath ?? this.path ?? '') || !!on?.opened;
     const net = this.app.openNetwork ? `<button type="button" class="mc-drive-net mc-drive-icon${inNet ? ' on' : ''}" data-net="1" title="Network: servers and shared folders on the local network" aria-label="Network">${driveIcon('lan')}</button>` : '';
+    // before it, as in Total Commander: "\" (the drive's root folder; Windows only, elsewhere the drive's own button goes
+    // there) and ".." (the parent folder)
+    const nav = (cmd, text, tip) => `<button type="button" class="mc-drive-nav" data-run="${cmd}" title="${esc(tip)}" aria-label="${esc(tip)}">${text}</button>`;
+    const up = (this.app.platform === 'windows' ? nav('cm_GoToRoot', '\\', t('Root folder')) : '') + nav('cm_GoToParent', '..', t('Parent folder'));
     // Options > Layout > "Show how full each drive is under its drive button" (F-714): a thin bar along each button
     const usage = this.app.config?.values?.['Layout.DriveBarUsage'] === '1';
     // the buttons scroll in a strip of their own that stays, with its scroll position, when they are drawn again; the
-    // Network button stands outside it, so it is always in sight (core/drivescroll.js)
+    // buttons at the right end stand outside it, so they are always in sight (core/drivescroll.js)
     const bar = this.$.drives;
     let strip = bar.querySelector('.mc-drive-scroll');
     if (!strip) bar.replaceChildren(strip = driveStrip({ drag: () => this.app.platform !== 'darwin' }));
@@ -646,8 +650,8 @@ export class Panel {
       last = g;
       return `${sep ? '<span class="mc-drive-sep" aria-hidden="true"></span>' : ''}<button type="button" data-i="${i}" class="${v === on && !inNet ? 'on' : ''}${iconOnly ? ' mc-drive-icon' : ''}"${iconOnly ? ` aria-label="${name}"` : ''} title="${esc(v.label ? `${v.name} ${v.label}` : v.name)} – ${esc(v.path)}${v.total ? ` – ${esc(size(v.free))} free of ${esc(size(v.total))}` : ''}">${driveIcon(v.net ? 'network' : v.kind)}${iconOnly ? '' : name}${usageBar(usage, v)}</button>`;
     }).join('');
-    bar.querySelector('.mc-drive-net')?.remove();
-    bar.insertAdjacentHTML('beforeend', net);
+    for (const b of bar.querySelectorAll('.mc-drive-nav, .mc-drive-net')) b.remove();
+    bar.insertAdjacentHTML('beforeend', up + net);
     // a drive that just became the panel's own is brought into sight; otherwise the strip stays as the user left it
     const lit = strip.querySelector('button.on'), key = lit ? on.path : '';
     if (lit && key !== this.litDrive) showButton(strip, lit);
@@ -658,6 +662,7 @@ export class Panel {
       if (!b) return;
       this.app.setActive(this);
       if (b.dataset.net) { this.app.openNetwork(this); return; }
+      if (b.dataset.run) { this.app.run(b.dataset.run); return; }
       this.go(this.app.drivePath(this, volumes[+b.dataset.i]));
     };
   }

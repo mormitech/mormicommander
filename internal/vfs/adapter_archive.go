@@ -36,7 +36,9 @@ import (
 	"sync"
 	"time"
 
+	"mormicommander/internal/archive"
 	"mormicommander/internal/archive/arcapi"
+	"mormicommander/internal/plainfile"
 )
 
 // DefaultEnterExtensions are the file name endings Enter treats as archives
@@ -226,6 +228,9 @@ func underPrefix(p, prefix string) (string, bool) {
 // with a cleaned slash path.
 func (a *ArchiveFS) Clean(p string) string {
 	if hasScheme(p) {
+		if f := schemeFS(p); f != nil {
+			return f.Clean(p)
+		}
 		return cleanURL(p)
 	}
 	return Local{}.Clean(p)
@@ -236,6 +241,9 @@ func (a *ArchiveFS) Clean(p string) string {
 func (a *ArchiveFS) Parent(p string) string {
 	p = a.Clean(p)
 	if hasScheme(p) {
+		if f := schemeFS(p); f != nil {
+			return f.Parent(p)
+		}
 		return urlParent(p)
 	}
 	return localParent(p)
@@ -244,6 +252,9 @@ func (a *ArchiveFS) Parent(p string) string {
 // Join puts name under dir.
 func (a *ArchiveFS) Join(dir, name string) string {
 	if hasScheme(dir) {
+		if f := schemeFS(dir); f != nil {
+			return f.Join(dir, name)
+		}
 		return urlJoin(dir, name)
 	}
 	return filepath.Join(dir, name)
@@ -255,6 +266,9 @@ func (a *ArchiveFS) Root(p string) string {
 		return root
 	}
 	if hasScheme(p) {
+		if f := schemeFS(p); f != nil {
+			return f.Root(p)
+		}
 		return urlRoot(p)
 	}
 	return Local{}.Root(p)
@@ -327,7 +341,7 @@ func findLocalArchive(p string) (string, []string, error) {
 			if fi.IsDir() {
 				return "", nil, errNotArchive
 			}
-			if !fi.Mode().IsRegular() || arcKind(cur) == "" {
+			if !plainfile.Is(fi) || arcKind(cur) == "" {
 				if len(rest) > 0 {
 					return "", nil, &fs.PathError{Op: "open", Path: p, Err: ErrNotFolder}
 				}
@@ -743,6 +757,9 @@ func (a *ArchiveFS) List(ctx context.Context, p string) (Listing, error) {
 	p = a.Clean(p)
 	h, inner, err := a.locate(ctx, p, locDir)
 	if errors.Is(err, errNotArchive) {
+		if a.IsArchive(localBase(p)) { // named like an archive, but no engine knows its contents: say that
+			return Listing{}, &fs.PathError{Op: "list", Path: p, Err: archive.ErrFormat}
+		}
 		return Listing{}, &fs.PathError{Op: "list", Path: p, Err: ErrNotFolder}
 	}
 	if err != nil {

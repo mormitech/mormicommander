@@ -19,6 +19,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"mormicommander/internal/plainfile"
 )
 
 // copyData copies the new content during an in-place update; tests swap it to simulate a failure part way through.
@@ -31,7 +33,7 @@ var errFallback = errors.New("robust: in-place update not possible")
 // tmp is gone afterwards when Replace succeeds.
 func Replace(tmp, target string) error {
 	fi, err := os.Lstat(target)
-	if err != nil || !fi.Mode().IsRegular() {
+	if err != nil || !plainfile.Is(fi) {
 		return Rename(tmp, target)
 	}
 	if linkCount(target, fi) > 1 {

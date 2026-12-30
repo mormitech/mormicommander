@@ -100,6 +100,7 @@ class Session {
     this.force = new Set(); // fields whose values are sent again (the window may have changed them itself)
     this.scrollPending = new Set();
     this.focusPending = null;
+    this.focusSeen = document.activeElement; // what had this page's focus when the window was last told (flush)
     this.selPending = null;
     this.seq = 0;
     this.queue = [];
@@ -245,6 +246,14 @@ class Session {
       ops.push({ o: 's', i: this.ids.get(el), t, l });
     }
     this.scrollPending.clear();
+    // The focus is compared, not only listened for: while the dialog's window is the active one, this page is not, and
+    // Chromium (WebView2 on Windows) then moves the focus without any focusin event, so an arrow key moved it here but
+    // never in the window. (WebKit, on macOS and Linux, sends the event.)
+    const ae = document.activeElement;
+    if (ae !== this.focusSeen) {
+      this.focusSeen = ae;
+      if (this.inTree(ae)) this.focusPending ||= ae;
+    }
     if (this.focusPending) {
       const f = this.focusPending;
       this.focusPending = null;
@@ -346,6 +355,7 @@ class Session {
         if (!el || !this.inTree(el) || document.activeElement === el) return;
         quiet++;
         try { el.focus({ preventScroll: true }); } finally { quiet--; }
+        this.focusSeen = document.activeElement; // (the window has it there: not sent back)
         return;
       }
       case 'scroll': {
@@ -522,9 +532,21 @@ function hookSelection(proto) {
   }
 }
 
+// hookFocus: code that moves the focus on its own (in a timer, say) makes no focusin event either while this page is not
+// the active one (see flush), so focus() itself says so.
+function hookFocus(proto) {
+  const f = proto?.focus;
+  if (typeof f !== 'function') return;
+  proto.focus = function (...args) {
+    f.apply(this, args);
+    if (live.size && !quiet) sessionOf(this)?.schedule();
+  };
+}
+
 function install() {
   if (installed) return;
   installed = true;
+  hookFocus(HTMLElement.prototype);
   hookSetter(HTMLInputElement.prototype, 'value');
   hookSetter(HTMLInputElement.prototype, 'checked');
   hookSetter(HTMLInputElement.prototype, 'indeterminate');

@@ -348,6 +348,11 @@ func (c *Client) ReadDir(dir string) ([]remotefs.Entry, error) {
 	if err != nil {
 		return nil, err
 	}
+	for _, e := range all {
+		if e.Path == dir && !e.IsDir { // a server answers for a file with the file alone, which looked like an empty folder
+			return nil, fmt.Errorf("webdav: %s is not a folder", dir)
+		}
+	}
 	out := all[:0]
 	for _, e := range all {
 		// The folder itself is not part of its listing, and neither is anything a server names besides the direct

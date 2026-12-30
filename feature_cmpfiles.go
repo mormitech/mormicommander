@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"mormicommander/internal/compare"
+	"mormicommander/internal/plainfile"
 )
 
 // cmpTextLimit is the largest file shown as text; bigger files are compared byte by byte (spec area 4, 5.3).
@@ -149,7 +150,7 @@ func cmpCheckFile(p string) (os.FileInfo, error) {
 	if fi.IsDir() {
 		return nil, errors.New("Please select two files to compare.")
 	}
-	if !fi.Mode().IsRegular() {
+	if !plainfile.Is(fi) {
 		return nil, fmt.Errorf("%s is not a regular file, so it can't be compared.", filepath.Base(p))
 	}
 	return fi, nil

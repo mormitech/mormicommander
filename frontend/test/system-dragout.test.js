@@ -1,7 +1,7 @@
 // Real file drag-out (board issue #108): when a drag goes to the system (the system able), and how
 // the drop of our own native drag back into the window is told apart from files dragged in from another app.
 import { expect, test } from 'vitest';
-import { dragPlan, NATIVE_DROP_WINDOW_MS, nativeHoverEl, ownNativeDrop, prepText, sameFiles, useNativeDrag, VFS_DRAG_LIMIT } from '../src/features/system-dragout.js';
+import { dragPlan, NATIVE_DROP_WINDOW_MS, nativeHoverEl, ownNativeDrop, sameFiles, useNativeDrag } from '../src/features/system-dragout.js';
 import { MORE_BRIDGE } from '../src/features/config/optbridge.js';
 
 test('native drags only where the system can', () => {
@@ -37,23 +37,16 @@ test('ownNativeDrop: our files, while the drag runs or just after it', () => {
   expect(ownNativeDrop(null, ['/a/x'], 0)).toBe(null);
 });
 
-test('dragPlan: local panels drag natively, archives and servers copy out first, big ones stay HTML', () => {
-  const on = { supported: true };
-  expect(dragPlan({ ...on, kind: 'local', entries: [{ size: 1 }] })).toBe('native');
-  expect(dragPlan({ ...on, kind: undefined, entries: [] })).toBe('native');
-  expect(dragPlan({ ...on, kind: 'archive', entries: [{ size: 10 }, { dir: true, size: -1 }] })).toBe('copy');
-  expect(dragPlan({ ...on, kind: 'sftp', entries: [{ size: 10 }] })).toBe('copy');
-  expect(dragPlan({ ...on, kind: 'ftp', entries: [{ size: VFS_DRAG_LIMIT }, { size: 1 }] })).toBe('big');
-  expect(dragPlan({ ...on, kind: 'archive', entries: [{ size: 600 }], limit: 500 })).toBe('big');
-  expect(dragPlan({ ...on, kind: 'results', entries: [] })).toBe('html');
-  expect(dragPlan({ ...on, kind: 'network', entries: [] })).toBe('html');
-  expect(dragPlan({ supported: false, kind: 'local', entries: [] })).toBe('html');
-});
-
-test('prepText shows the progress of copying out', () => {
-  expect(prepText({ done: 50, total: 200, name: 'a.txt' })).toMatch(/a\.txt.*25%.*mouse button/);
-  expect(prepText({ done: 5, total: 0 })).toMatch(/files.*0%/);
-  expect(prepText({ done: 300, total: 200, name: 'x' })).toMatch(/100%/);
+test('dragPlan: local panels drag natively; archives and servers are dragged by the page, whatever their size', () => {
+  expect(dragPlan({ supported: true, kind: 'local' })).toBe('native');
+  expect(dragPlan({ supported: true, kind: undefined })).toBe('native');
+  for (const kind of ['archive', 'ftp', 'sftp', 'other']) {
+    expect(dragPlan({ supported: true, kind })).toBe('inside');
+    expect(dragPlan({ supported: false, kind })).toBe('inside');
+  }
+  expect(dragPlan({ supported: true, kind: 'results' })).toBe('html');
+  expect(dragPlan({ supported: true, kind: 'network' })).toBe('html');
+  expect(dragPlan({ supported: false, kind: 'local' })).toBe('html');
 });
 
 test('nativeHoverEl lights only allowed targets of our own native drag', () => {

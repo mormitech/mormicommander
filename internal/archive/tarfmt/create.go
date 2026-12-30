@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/robust"
 	"os"
 	"path"
@@ -140,7 +141,7 @@ func collect(ctx context.Context, sources []string, opt CreateOptions, skip []fs
 		}
 		mode := fi.Mode()
 		switch {
-		case link != "" || mode.IsRegular():
+		case link != "" || plainfile.Is(fi):
 			if !seen[src] {
 				seen[src] = true
 				it := item{src: src, name: name, fi: fi, link: link, top: top, followed: followed, viaLink: viaLink}
@@ -223,7 +224,7 @@ func (pk *packer) add(it item) error {
 	if err := pk.ctx.Err(); err != nil {
 		return err
 	}
-	h, err := tar.FileInfoHeader(it.fi, it.link)
+	h, err := tar.FileInfoHeader(plainfile.Plain(it.fi), it.link)
 	if err != nil {
 		return fmt.Errorf("%s: %w", it.src, err)
 	}
@@ -279,7 +280,7 @@ func (pk *packer) add(it item) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", it.src, err)
 	}
-	if st.Mode().IsRegular() {
+	if plainfile.Is(st) {
 		h.Size = st.Size()
 		h.ModTime = st.ModTime()
 	}
@@ -363,7 +364,7 @@ func Create(ctx context.Context, archivePath string, sources []string, opt Creat
 	}
 	prog := progressFn(opt.Progress, 0, nil)
 	for _, it := range items {
-		if it.link == "" && it.fi.Mode().IsRegular() {
+		if it.link == "" && plainfile.Is(it.fi) {
 			prog.p.Total += it.fi.Size()
 		}
 	}
@@ -422,7 +423,7 @@ func writeTar(ctx context.Context, w io.Writer, f Format, level int, items []ite
 func writeSingle(ctx context.Context, w io.Writer, f Format, level int, items []item, prog *progress) error {
 	var files []item
 	for _, it := range items {
-		if it.fi.Mode().IsRegular() && it.link == "" {
+		if plainfile.Is(it.fi) && it.link == "" {
 			files = append(files, it)
 		}
 	}
@@ -500,7 +501,7 @@ func unchangedSince(p string, s *stamp) bool {
 		return false
 	}
 	fi, err := os.Lstat(p)
-	if err != nil || !fi.Mode().IsRegular() {
+	if err != nil || !plainfile.Is(fi) {
 		return false
 	}
 	return fi.Size() == s.size && fi.ModTime().Equal(s.mtime)

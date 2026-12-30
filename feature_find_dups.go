@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"mormicommander/internal/links"
+	"mormicommander/internal/plainfile"
 )
 
 // FindDupPair asks for Dup to become a hard link to Keep.
@@ -65,7 +66,7 @@ func findLinkDup(p FindDupPair) FindDupResult {
 	if err != nil {
 		return fail(toolsErrText(err))
 	}
-	if !ki.Mode().IsRegular() || !di.Mode().IsRegular() {
+	if !plainfile.Is(ki) || !plainfile.Is(di) {
 		return fail("Only plain files are replaced with hard links (not folders or symbolic links).")
 	}
 	if os.SameFile(ki, di) {

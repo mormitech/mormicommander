@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"mormicommander/internal/archive/arcapi"
+	"mormicommander/internal/plainfile"
 )
 
 // OverwriteMode is the default answer to "file exists".
@@ -582,7 +583,7 @@ func renameReplace(src, dst string) error {
 	if err == nil {
 		return nil
 	}
-	if st, serr := os.Lstat(dst); serr == nil && st.Mode().IsRegular() {
+	if st, serr := os.Lstat(dst); serr == nil && plainfile.Is(st) {
 		_ = os.Chmod(dst, 0o666)
 		if err2 := os.Rename(src, dst); err2 == nil {
 			return nil

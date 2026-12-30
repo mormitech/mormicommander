@@ -28,6 +28,7 @@ import (
 	"strings"
 	"time"
 
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/trash"
 )
 
@@ -75,7 +76,7 @@ func (j *job) deleteAll(wipe bool) {
 	for _, it := range items {
 		if !it.info.IsDir() {
 			files++
-			if wipe && it.info.Mode().IsRegular() {
+			if wipe && plainfile.Is(it.info) {
 				total += it.info.Size() * passes
 			}
 		}
@@ -89,7 +90,7 @@ func (j *job) deleteAll(wipe bool) {
 			continue
 		}
 		size := int64(0)
-		if wipe && it.info.Mode().IsRegular() {
+		if wipe && plainfile.Is(it.info) {
 			size = it.info.Size() * passes
 		}
 		if !j.at(it.src, size) {
@@ -208,7 +209,7 @@ func removePath(p string, info fs.FileInfo) error {
 // rename, the item gets its old name back, so a folder that is not empty doesn't stay behind under a garbage name.
 func (j *job) wipeOne(it item) error {
 	p := it.src
-	if it.info.Mode().IsRegular() {
+	if plainfile.Is(it.info) {
 		if linkCount(p, it.info) > 1 {
 			j.addBytes(it.info.Size() * int64(max(j.req.WipePasses, 1))) // nothing to overwrite; keep the totals right
 		} else if err := j.overwrite(p, it.info); err != nil {

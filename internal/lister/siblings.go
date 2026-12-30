@@ -15,6 +15,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"mormicommander/internal/plainfile"
 )
 
 // ErrNoNeighbor is returned when there is no next/previous file.
@@ -53,7 +55,7 @@ func NeighborFile(path string, delta int) (string, error) {
 		if !showHidden && strings.HasPrefix(n, ".") && n != base {
 			continue
 		}
-		if e.Type().IsRegular() || (e.Type()&os.ModeSymlink != 0 && isRegular(filepath.Join(dir, n))) {
+		if e.Type().IsRegular() || (e.Type()&(os.ModeSymlink|os.ModeIrregular) != 0 && isRegular(filepath.Join(dir, n))) {
 			names = append(names, n)
 		}
 	}
@@ -67,7 +69,7 @@ func NeighborFile(path string, delta int) (string, error) {
 
 func isRegular(p string) bool {
 	fi, err := os.Stat(p)
-	return err == nil && fi.Mode().IsRegular()
+	return err == nil && plainfile.Is(fi)
 }
 
 // NaturalLess compares names case-insensitively with digit runs compared

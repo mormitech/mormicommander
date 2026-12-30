@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"mormicommander/internal/plainfile"
 )
 
 // ImportOptions chooses what to import. The zero value imports nothing;
@@ -242,7 +244,7 @@ func warnForeignPaths(rep *ImportReport, what string, items []*MenuItem) {
 // given folders.
 func findTCFile(name string, v Vars, dirs ...string) (string, bool) {
 	p := v.Expand(name)
-	if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+	if st, err := os.Stat(p); err == nil && plainfile.Is(st) {
 		return p, true
 	}
 	base := p

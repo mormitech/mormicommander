@@ -143,9 +143,6 @@ func watchEscape(hwnd uintptr, done <-chan struct{}) {
 	}
 }
 
-// mouseButtonDown: the left mouse button is held now.
-func mouseButtonDown() bool { return leftButtonDown() }
-
 // webViewInputs collects WebView2's input windows during an EnumChildWindows (on the UI thread only).
 var (
 	webViewInputs  []uintptr

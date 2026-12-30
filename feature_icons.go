@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"mormicommander/internal/plainfile"
 )
 
 // Icons is what the page calls for system icons (window.go.main.Icons).
@@ -88,7 +90,7 @@ func (ic *Icons) FromFiles(paths []string) map[string]string {
 			continue
 		}
 		fi, err := os.Stat(p)
-		if err != nil || !fi.Mode().IsRegular() || fi.Size() > iconFileMax {
+		if err != nil || !plainfile.Is(fi) || fi.Size() > iconFileMax {
 			continue
 		}
 		data, err := os.ReadFile(p)

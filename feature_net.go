@@ -747,8 +747,10 @@ func (n *Net) disconnectSession(p string, forget bool) {
 	}
 	switch netSchemes[netSchemeOf(p)] {
 	case "webdav":
+		n.router().Disconnect(key + "/") // (forgets the archives opened from it)
 		n.dav.Disconnect(key)
 	case "rclone":
+		n.router().Disconnect(key + "/")
 		n.rclone.Disconnect(key)
 	default:
 		n.router().Disconnect(key + "/")

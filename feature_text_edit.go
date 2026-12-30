@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"mormicommander/internal/plainfile"
 )
 
 // textEditMax is the largest file the built-in editor opens.
@@ -82,7 +84,7 @@ func (e *ListerEdit) ReadText(path string) (TextFile, error) {
 	if err != nil {
 		return TextFile{}, textEditErr("open", name, err)
 	}
-	if !fi.Mode().IsRegular() {
+	if !plainfile.Is(fi) {
 		return TextFile{}, fmt.Errorf("%s is not a file.", name)
 	}
 	if fi.Size() > textEditMax {
@@ -109,7 +111,7 @@ func (e *ListerEdit) WriteText(f TextFile, text string, force bool) (TextFile, e
 	name := filepath.Base(f.Path)
 	fi, err := os.Stat(f.Path)
 	switch {
-	case err == nil && !fi.Mode().IsRegular():
+	case err == nil && !plainfile.Is(fi):
 		return f, fmt.Errorf("%s is not a file.", name)
 	case err == nil && !force && (fi.ModTime().UnixNano() != f.MTime || fi.Size() != f.Size):
 		return f, errTextChanged

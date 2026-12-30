@@ -209,9 +209,11 @@ body.about-mode { overflow: auto; }
 .header.mc-col-dragging > span { pointer-events: none; }
 /* Mapped folders on the drive bar (features/drivemaps.js) sit behind a thin divider after the real drives. */
 .drivebar .mc-drive-sep { flex: none; width: 1px; margin: 3px 4px; background: var(--line); }
-/* Home and Network show only their icon; Network keeps to the right end of the bar (network.js, #148) */
+/* Home and Network show only their icon; "\" (Windows), ".." and Network keep to the right end of the bar (network.js, #148) */
 .drivebar button.mc-drive-icon { padding: 1px 6px; }
-.drivebar .mc-drive-net { margin-left: auto; flex: none; }
+.drivebar .mc-drive-nav, .drivebar .mc-drive-net { flex: none; }
+.drivebar .mc-drive-nav { min-width: 26px; justify-content: center; font-weight: 600; }
+.drivebar .mc-drive-scroll + button { margin-left: auto; }
 /* The drive buttons scroll sideways when they don't fit, fading out at an end with more behind it (core/drivescroll.js) */
 .mc-drive-scroll { display: flex; gap: 2px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
     --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);

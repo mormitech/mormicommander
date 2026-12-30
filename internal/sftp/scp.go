@@ -29,6 +29,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/remotefs"
 )
 
@@ -267,7 +268,7 @@ func (c *Client) scpSend(ctx context.Context, ss *scpSession, local string, fi f
 		}
 		return ss.readAck()
 	}
-	if !fi.Mode().IsRegular() {
+	if !plainfile.Is(fi) {
 		return nil // devices, sockets: skipped like scp does
 	}
 	f, err := os.Open(local)

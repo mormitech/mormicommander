@@ -17,6 +17,7 @@ import (
 
 	lst "mormicommander/internal/listing"
 	"mormicommander/internal/multirename"
+	"mormicommander/internal/plainfile"
 )
 
 // mrMediaField says how one field name is answered: from the image facts or the audio tags, and how to turn the
@@ -141,7 +142,7 @@ func (c *mrMediaCache) source(it *multirename.Item, name string) (multirename.Fi
 // entry gives the cache entry of a regular file, read afresh when the file changed; nil for anything else.
 func (c *mrMediaCache) entry(path string) *mrMediaEntry {
 	fi, err := os.Stat(path)
-	if err != nil || !fi.Mode().IsRegular() {
+	if err != nil || !plainfile.Is(fi) {
 		return nil
 	}
 	if c.entries == nil {

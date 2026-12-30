@@ -6,6 +6,34 @@ version is changed only when a round of features is merged.
 
 ## Unreleased
 
+## 0.34.0 – 2026-12-30
+
+Release of 0.33.1: files dragged out of an archive or from a server are copied when the mouse button is let go, to any
+folder, archive or server; archives in OneDrive, on WebDAV and on rclone remotes open; the arrow keys show the chosen
+button in questions on Windows; and the drive bar has ".." and "\" buttons (see below).
+
+## 0.33.1 – 2026-12-29
+
+### Added
+- Drive bar: a ".." button before the Network button goes to the parent folder; on Windows a "\" button next to it goes to
+  the root folder of the drive, as in Total Commander.
+
+### Fixed
+- Windows: in a question such as Delete (Del, Shift+Del), the arrow keys and Tab moved the choice between the buttons
+  without showing it. The marked button now follows the keys, also where a dialog moves the focus by itself.
+- Questions on all systems: the filled button is now always the one the focus is on, the one Enter presses.
+- Windows: a zip (or any other archive) in OneDrive opens on Enter and double click, instead of "is a file, not a folder".
+  Windows marks the files OneDrive manages, and mormiCommander did not take them for ordinary files. Copying, packing,
+  comparing, editing, folder sizes and uploads, which passed over such files for the same reason, take them now too.
+- Archives on WebDAV servers and rclone remotes open like folders, as on FTP and SFTP; they gave the same message.
+- A file with an archive's name but other contents says that it is not a valid archive, not that it is not a folder.
+- Dragging files out of an archive or from a server: nothing is unpacked or downloaded during the drag any more, so
+  "The mouse button was let go before the files were ready" is gone, and so is the 200 MB limit. Letting the button go
+  over a panel, folder, tab or drive copies the files straight there. Such a drag stays inside the window: to use the files
+  in another program, copy them to a folder first.
+- Files can be dropped into archives and onto servers too, from any panel and from Finder or Explorer; before, only
+  ordinary folders took them.
+
 ## 0.33.0 – 2026-12-27
 
 Release of 0.32.1 and 0.32.2: the keyboard follows the questions of a delete, also those of Finder and OneDrive, files in

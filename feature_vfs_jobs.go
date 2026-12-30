@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"mormicommander/internal/fileops"
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/vfs"
 )
 
@@ -1147,7 +1148,7 @@ func (job *vfsJob) archives(r *vfs.Router) ([][2]string, error) {
 			job.fail(fmt.Sprintf("%s: %s", vfsBase(s), vfsErrText(err)))
 			continue
 		}
-		if fi, err := os.Stat(local); err != nil || !fi.Mode().IsRegular() || vfsEngineOf(local) == "" || vfsLaterVolume(local) {
+		if fi, err := os.Stat(local); err != nil || !plainfile.Is(fi) || vfsEngineOf(local) == "" || vfsLaterVolume(local) {
 			continue
 		}
 		out = append(out, [2]string{s, local})

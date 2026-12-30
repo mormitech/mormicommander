@@ -9,6 +9,8 @@ package fileops
 import (
 	"io/fs"
 	"path/filepath"
+
+	"mormicommander/internal/plainfile"
 )
 
 // outcome of resolve.
@@ -24,7 +26,7 @@ const (
 func (j *job) resolve(it item) (string, writeMode, outcome) {
 	dst := it.dst
 	var same *bool
-	srcRegular := it.info.Mode().IsRegular()
+	srcRegular := plainfile.Is(it.info)
 	for {
 		di, err := lstat(dst)
 		if err != nil {
@@ -73,7 +75,7 @@ func (j *job) resolve(it item) (string, writeMode, outcome) {
 			Choices: []Choice{ChoiceOverwrite, ChoiceOverwriteAll, ChoiceSkip, ChoiceSkipAll, ChoiceOlderAll,
 				ChoiceRename, ChoiceAutoRename, ChoiceAutoRenameAll, ChoiceRenameTarget, ChoiceRenameTargetAll,
 				ChoiceLargerAll, ChoiceSmallerAll}}
-		if srcRegular && di.Mode().IsRegular() {
+		if srcRegular && plainfile.Is(di) {
 			c.Choices = append(c.Choices, ChoiceAppend)
 			if di.Size() < it.info.Size() {
 				c.Choices = append(c.Choices, ChoiceResume)
@@ -114,7 +116,7 @@ func (j *job) resolve(it item) (string, writeMode, outcome) {
 			dst = filepath.Join(filepath.Dir(dst), name)
 			same = nil
 		case ChoiceAppend, ChoiceResume:
-			if !srcRegular || !di.Mode().IsRegular() {
+			if !srcRegular || !plainfile.Is(di) {
 				return dst, wmCreate, outSkip
 			}
 			wm := wmAppend

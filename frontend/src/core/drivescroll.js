@@ -1,5 +1,5 @@
 // The scrolling part of a drive bar: all the drive buttons, in a strip that scrolls sideways when they don't fit, while
-// the Network button stays at the right end of the bar outside it (panel.js renderDrives). A two-finger pan scrolls the
+// the "\", ".." and Network buttons stay at the right end of the bar outside it (panel.js renderDrives). A two-finger pan scrolls the
 // strip by itself (overflow-x); with drag on (Windows and Linux) holding the mouse button and pulling does too. The strip
 // fades out at an end that has more buttons behind it.
 

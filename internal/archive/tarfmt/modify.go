@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"mormicommander/internal/plainfile"
 	"mormicommander/internal/robust"
 	"os"
 	"path"
@@ -198,7 +199,7 @@ func Modify(ctx context.Context, archivePath string, ch Changes) error {
 	prog := progressFn(ch.Progress, r.size, nil)
 	for _, it := range adds {
 		addNames[it.name] = true
-		if it.link == "" && it.fi.Mode().IsRegular() {
+		if it.link == "" && plainfile.Is(it.fi) {
 			prog.p.Total += it.fi.Size()
 		}
 	}

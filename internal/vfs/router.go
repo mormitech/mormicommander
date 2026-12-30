@@ -38,6 +38,7 @@ import (
 
 	"mormicommander/internal/archive"
 	"mormicommander/internal/archive/tarfmt"
+	"mormicommander/internal/plainfile"
 )
 
 // Kind classifies a panel path.
@@ -121,11 +122,33 @@ func (r *Router) network(p string) FS {
 	return nil
 }
 
+// remote returns the file system of the server p is on: FTP, SFTP, or one registered for its scheme that can download
+// files (WebDAV, rclone), so archives open there too; nil for any other place.
+func (r *Router) remote(p string) FS {
+	if n := r.network(p); n != nil {
+		return n
+	}
+	return schemeFS(p)
+}
+
+// schemeFS returns the file system registered for p's scheme when it serves whole files from a server and is not a
+// router (WebDAV, rclone), or nil. Its addresses follow its own rules: an rclone remote's name keeps its case.
+func schemeFS(p string) FS {
+	f := For(p, nil)
+	if _, router := f.(*Router); f == nil || router {
+		return nil
+	}
+	if _, ok := f.(Transferer); !ok {
+		return nil
+	}
+	return f
+}
+
 // Resolve returns the file system that owns p and p in its canonical form.
 // An archive file itself resolves to the file system it is stored on.
 func (r *Router) Resolve(p string) (FS, string) {
 	if hasScheme(p) {
-		n := r.network(p)
+		n := r.remote(p)
 		cp := cleanURL(p)
 		if n != nil {
 			cp = n.Clean(p)
@@ -229,6 +252,9 @@ func (r *Router) Disconnect(p string) {
 		return
 	}
 	root := urlRoot(p)
+	if f := schemeFS(p); f != nil {
+		root = f.Root(p)
+	}
 	if r.Archives != nil {
 		r.Archives.Unmount(root)
 	}
@@ -275,7 +301,7 @@ func (r *Router) List(ctx context.Context, p string) (Listing, error) {
 		return f.List(ctx, c)
 	}
 	if f == r.Local {
-		if fi, err := os.Stat(c); err == nil && fi.Mode().IsRegular() {
+		if fi, err := os.Stat(c); err == nil && plainfile.Is(fi) {
 			return r.Archives.List(ctx, c)
 		}
 		l, err := f.List(ctx, c)
@@ -284,7 +310,7 @@ func (r *Router) List(ctx context.Context, p string) (Listing, error) {
 		}
 		return l, err
 	}
-	if hasScheme(c) && r.network(c) != nil {
+	if hasScheme(c) && r.remote(c) != nil {
 		if r.Archives.Mounted(c) {
 			if err := r.refreshRemote(ctx, f, c); err != nil {
 				return Listing{}, err
@@ -353,7 +379,7 @@ func (r *Router) download(ctx context.Context, t Transferer, p string, e Entry) 
 	}
 	if arcKind(tmp) == "" {
 		os.RemoveAll(dir)
-		return &fs.PathError{Op: "open", Path: p, Err: ErrNotFolder}
+		return &fs.PathError{Op: "open", Path: p, Err: archive.ErrFormat}
 	}
 	r.Archives.Mount(p, tmp, true, func() { os.RemoveAll(dir) })
 	r.mu.Lock()
@@ -415,6 +441,9 @@ func (r *Router) Root(p string) string {
 // Join puts name under dir with the separator dir uses.
 func (r *Router) Join(dir, name string) string {
 	if hasScheme(dir) {
+		if f := schemeFS(dir); f != nil {
+			return f.Join(dir, name)
+		}
 		return urlJoin(dir, name)
 	}
 	return r.Local.Join(dir, name)
@@ -511,7 +540,7 @@ func (r *Router) AddLocal(ctx context.Context, dir string, sources []string) err
 	if pk, ok := f.(Packer); ok {
 		return pk.AddLocal(ctx, c, sources)
 	}
-	if fi, err := os.Stat(c); err == nil && fi.Mode().IsRegular() && f == r.Local && r.Archives != nil {
+	if fi, err := os.Stat(c); err == nil && plainfile.Is(fi) && f == r.Local && r.Archives != nil {
 		// dir is an archive file itself: pack into its root.
 		return r.Archives.AddLocal(ctx, c, sources)
 	}

@@ -17,6 +17,7 @@ import (
 
 	"mormicommander/internal/config"
 	lst "mormicommander/internal/listing"
+	"mormicommander/internal/plainfile"
 )
 
 // ImageSize is the picture size of an image file, for the tooltip of an image in the file list (Tooltips > Use
@@ -47,7 +48,7 @@ func (v *Views) ImageSize(path string) map[string]int {
 func (v *Views) TipFacts(path string, groups []string) map[string]any {
 	out := map[string]any{"w": 0, "h": 0, "exif": int64(0), "artist": "", "title": "", "album": "", "duration": 0.0}
 	fi, err := os.Stat(path)
-	if err != nil || !fi.Mode().IsRegular() {
+	if err != nil || !plainfile.Is(fi) {
 		return out
 	}
 	it := lst.Item{Name: filepath.Base(path), Dir: filepath.Dir(path), Size: fi.Size(), ModTime: fi.ModTime(), Mode: fi.Mode()}

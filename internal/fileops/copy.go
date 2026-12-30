@@ -23,6 +23,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"mormicommander/internal/plainfile"
 )
 
 // sameVolume is SameVolume; the tests replace it to drive the copy-and-delete path of a move on one disk.
@@ -162,7 +164,7 @@ func (j *job) copyAll(move bool) {
 	for _, it := range items {
 		if !it.info.IsDir() {
 			files++
-			if it.info.Mode().IsRegular() {
+			if plainfile.Is(it.info) {
 				total += it.info.Size()
 				if !it.same {
 					need += it.info.Size()
@@ -181,7 +183,7 @@ func (j *job) copyAll(move bool) {
 	var srcDirs []item
 	for k, it := range items {
 		size := int64(0)
-		if it.info.Mode().IsRegular() {
+		if plainfile.Is(it.info) {
 			size = it.info.Size()
 		}
 		if !j.at(it.src, size) {
@@ -265,12 +267,12 @@ func (j *job) copyDir(it item, verb string) (made, ok bool) {
 
 // copyEntry copies (or moves) one file or link. It returns true when the item reached the target.
 func (j *job) copyEntry(it item, verb string, move bool) bool {
-	mode := it.info.Mode()
+	plain := plainfile.Is(it.info)
 	size := int64(0)
-	if mode.IsRegular() {
+	if plain {
 		size = it.info.Size()
 	}
-	if !mode.IsRegular() && !isLink(it.info) {
+	if !plain && !isLink(it.info) {
 		j.fail("Skipped %s: it is not a regular file.", filepath.Base(it.src))
 		j.passBytes(size)
 		return false
@@ -462,7 +464,7 @@ func (j *job) copyFile(src, dst string, info fs.FileInfo, wm writeMode) (err err
 		oldInfo = di
 	}
 	final := dst // where the bytes end up; dst is where they are written
-	if overLink || (wm == wmCreate && oldInfo != nil && oldInfo.Mode().IsRegular()) {
+	if overLink || (wm == wmCreate && oldInfo != nil && plainfile.Is(oldInfo)) {
 		dst = filepath.Join(filepath.Dir(final), fmt.Sprintf(".%s.mc-copy-%d", tempStem(filepath.Base(final)), time.Now().UnixNano()))
 	}
 	flag := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
